@@ -1,8 +1,9 @@
 // Екран, збереження, таймер. Правила програми — у logic.js, вправи — у program.js.
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
+import { DAY_ICON, SCHEMES } from './art.js';
 
-const VERSION = '1.0.4';
+const VERSION = '1.1.0';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -81,7 +82,7 @@ function viewDay() {
   const { pd } = row, day = L.dayAt(pd), e = state.log[d], future = d > today;
   const p = L.progressOf(e, pd);
   const left = `${ui.date ? `<button class="icon" style="display:inline-grid;vertical-align:middle" data-act="tab" data-k="week" aria-label="Назад до тижня">${ICON.back}</button>` : ''}${isToday ? 'Сьогодні, ' : ''}${shortDate(d)} · Тиждень ${L.weekOf(pd)}`;
-  out += head(left, day.name);
+  out += head(left, `<span class="title"><span class="ico">${DAY_ICON[day.id]}</span>${day.name}</span>`);
   const dur = day.dur || (() => { const s = 10 + L.mainSeconds(pd, e) / 60 + (day.exercises ? 5 : 0); return `≈${L.num(s)} хв`; })();
   out += `<p class="dim">${day.load} навантаження · ${dur}</p>`;
   if (broken) out += '<div class="warn"><b>Збережені дані пошкоджено.</b><p>Стару версію залишено в пам\'яті. Відновіть історію з резервної копії в налаштуваннях.</p></div>';
@@ -139,7 +140,7 @@ function exerciseCard(ex, d, pd, e, isToday, future) {
   const reps = ex.reps + (ex.sides ? ` на ${ex.sides}` : '');
   return `<section class="card ${full ? 'full' : ''}"><h3>${esc(ex.name)}</h3>
     <p class="dim">${n} підходи × ${esc(reps)} · <span style="white-space:nowrap">відпочинок ${ex.rest.join('–')} с</span></p>
-    <div class="links">${ex.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
+    <div class="links">${SCHEMES[ex.id] ? `<button data-act="scheme" data-ex="${ex.id}">Схема</button>` : ''}${ex.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
     ${last ? `<p class="small dim">Минулого разу, ${L.ua(last.d).slice(0, 5)}: ${L.describeSets(ex, last.sets)}</p>` : ''}
     ${rows.join('')}
     ${h ? `<div class="tip">Усі підходи виконано. ${h}</div>` : hl ? `<div class="tip">Минулого разу все вийшло. ${hl}</div>` : ''}</section>`;
@@ -169,7 +170,7 @@ function viewWeek() {
   const btn = r => {
     const past = r.d <= today, p = L.progressOf(state.log[r.d], r.pd);
     return `<button class="day ${r.d === today ? 'now' : ''}" data-act="open" data-d="${r.d}"><span>${shortDate(r.d).replace(' ', '<br>')}</span>
-      <span><b>${L.dayAt(r.pd).name}</b><span class="small dim">${r.status === 'missed' ? 'Перенесено на наступний день' : r.status === 'partial' || r.status === 'done' ? `${p.done} з ${p.total}` : L.dayAt(r.pd).load}</span></span>
+      <span class="ico">${DAY_ICON[L.dayAt(r.pd).id]}</span><span><b>${L.dayAt(r.pd).name}</b><span class="small dim">${r.status === 'missed' ? 'Перенесено на наступний день' : r.status === 'partial' || r.status === 'done' ? `${p.done} з ${p.total}` : L.dayAt(r.pd).load}</span></span>
       <span class="st ${r.status}">${r.status === 'rest' && !past ? '' : STATUS[r.status]}</span></button>`;
   };
   let html = '', run = [];
@@ -212,7 +213,7 @@ function viewProgress() {
   }
   out += `<h2>Історія</h2>${logs.slice().reverse().map(d => {
     const e = state.log[d], p = L.progressOf(e, e.pd), st = p.done >= p.total ? 'done' : 'partial';
-    return `<button class="day" data-act="open" data-d="${d}"><span>${shortDate(d).replace(' ', '<br>')}</span><span><b>${L.dayAt(e.pd).name}</b><span class="small dim">${e.note.trim() ? esc(e.note.trim().slice(0, 80)) : `${p.done} з ${p.total}`}</span></span><span class="st ${st}">${STATUS[st]}</span></button>`;
+    return `<button class="day" data-act="open" data-d="${d}"><span>${shortDate(d).replace(' ', '<br>')}</span><span class="ico">${DAY_ICON[L.dayAt(e.pd).id]}</span><span><b>${L.dayAt(e.pd).name}</b><span class="small dim">${e.note.trim() ? esc(e.note.trim().slice(0, 80)) : `${p.done} з ${p.total}`}</span></span><span class="st ${st}">${STATUS[st]}</span></button>`;
   }).join('')}`;
   return out;
 }
@@ -521,6 +522,13 @@ const ACT = {
     if (await giveFile(`trenuvannya-kopiya-${today}.json`, 'application/json', L.makeBackup(state, Date.now()))) { store.set(KEY_COPY, today); render(); }
   },
   csv() { giveFile(`trenuvannya-${today}.csv`, 'text/csv', L.makeCsv(state)); },
+  scheme(b) {
+    const s = SCHEMES[b.dataset.ex], ex = exById(current().pd, b.dataset.ex);
+    openSheet(`<h3>${esc(ex.name)}</h3><div class="scheme">${s.draw()}</div><p>${s.start}</p><ol>${s.points.map(t => `<li>${t}</li>`).join('')}</ol><p>${s.depth}</p>
+      <p class="small dim">Спрощена схема. Докладна техніка:</p><div class="links">${ex.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
+      <button class="main wide" data-act="close">Закрити</button>`);
+    $('sheet').firstChild.scrollTop = 0;
+  },
   sound(b) { beep(SIGNAL[b.dataset.k]); },
   restore() { $('file').value = ''; $('file').click(); },
   unrestore() {

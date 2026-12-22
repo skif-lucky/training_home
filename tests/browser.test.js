@@ -271,6 +271,16 @@ parts.push(async () => { // Налаштування завжди під рук�
   await p.context().close();
   pass('Іконка налаштувань закріплена вгорі на всіх екранах');
 });
+parts.push(async () => { // Іконки та схема
+  const p = await open();
+  await p.click('[data-act=scheme]'); await layout(p, 'схема'); await shot(p, '15-skhema');
+  assert.equal(await p.locator('#sheet li').count(), 5); assert.equal(await p.locator('#sheet .scheme svg text').count(), 7);
+  await p.click('#sheet [data-act=close]'); await p.click('[data-k=week]'); await layout(p, 'іконки'); await shot(p, '16-ikonky', true);
+  const icons = await p.locator('.day .ico').evaluateAll(a => a.map(x => x.innerHTML));
+  assert.equal(icons.length, 7); assert.equal(new Set(icons).size, 7);
+  await p.context().close();
+  pass('Н1, Н2: сім різних іконок, схема присідання');
+});
 await Promise.all(parts.map(f => f())); // незалежні частини йдуть одночасно, у різних вікнах
 { // Без інтернету й оновлення: окремо, бо тут вимикається сервер
   const p = await open(undefined, base({ body: { '2026-12-22': 80 } }), { sw: true });
