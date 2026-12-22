@@ -2,7 +2,7 @@
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -231,6 +231,7 @@ function viewSettings() {
     <label><span>Найбільша вага на одну гантель, кг</span><input data-in="max" data-f="max" inputmode="decimal" value="${L.num(s.max)}"></label></div>
     <h2>Початок програми</h2><div class="card"><label><span>День 1, силове A</span><input type="date" data-in="start" data-f="start" value="${state.start}" ${locked ? 'disabled' : ''}></label>
     ${locked ? '<p class="small dim">Дату вже не можна змінити, бо є записи тренувань.</p>' : ''}</div>
+    <h2>Звук таймера</h2><div class="card"><p>Два звуки: можна починати. Три звуки: час вийшов.</p><div class="row"><button data-act="sound" data-k="next">Два звуки</button><button data-act="sound" data-k="end">Три звуки</button></div><p class="small dim">Не чути? Вимкніть беззвучний режим і додайте гучність.</p></div>
     <h2>Ваші дані</h2><div class="card"><p>Записи є лише в цьому телефоні. Якщо видалити іконку додатка, вони можуть зникнути, тому робіть копію.</p>
     <p class="dim">Остання копія: ${copy && L.isDate(copy) ? L.ua(copy) : 'ще не було'}</p>
     <button class="main wide" data-act="backup">Зберегти копію</button>
@@ -292,19 +293,37 @@ function unlockAudio() { // iPhone дозволяє звук лише після
     if (audio.state !== 'running') audio.resume().catch(() => {});
   } catch { /* без звуку працює зміна кольору */ }
 }
+// Сигнали різні: «можна починати» — два звуки, «час вийшов» — три, останній вищий.
+const SIGNAL = { next: [1175, 1175], fast: [1175, 1568], end: [1175, 1175, 1568] };
 function beep(freqs) {
   if (!audio) return;
+  if (audio.state !== 'running') audio.resume().catch(() => {});
   freqs.forEach((f, i) => {
-    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + i * 0.22;
+    const o = audio.createOscillator(), g = audio.createGain(), at = audio.currentTime + 0.05 + i * 0.36;
+    o.type = 'square'; // гучніший і помітніший на динаміку телефона
     o.frequency.value = f;
     g.gain.setValueAtTime(0.0001, at);
-    g.gain.exponentialRampToValueAtTime(0.6, at + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.5, at + 0.015);
+    g.gain.setValueAtTime(0.5, at + 0.24);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.3);
     o.connect(g).connect(audio.destination);
-    o.start(at); o.stop(at + 0.21);
+    o.start(at); o.stop(at + 0.31);
   });
 }
+// Поки йде таймер, тримаємо звук телефона «розбудженим» нечутним сигналом, щоб перший звук не губився.
+let hum = null;
+function keepSound() {
+  const need = audio && timer && timer.pausedAt == null;
+  if (need && !hum) {
+    const g = audio.createGain();
+    hum = audio.createConstantSource();
+    g.gain.value = 0.0001;
+    hum.connect(g).connect(audio.destination);
+    hum.start();
+  } else if (!need && hum) { hum.stop(); hum = null; }
+}
 async function keepAwake() {
+  keepSound();
   const need = timer && timer.pausedAt == null && document.visibilityState === 'visible';
   try {
     if (need && !lock) {
@@ -334,7 +353,7 @@ function tick() {
     const from = timer.seen;
     timer.seen = pos.i;
     keepTimer();
-    if (fresh) beep(!cur ? [880, 880, 1175] : cur.cls === 'fast' ? [880, 1175] : [660, 660]);
+    if (fresh) beep(!cur ? SIGNAL.end : cur.cls === 'fast' ? SIGNAL.fast : SIGNAL.next);
     if (timer.kind === 'cardio') finishStages(from, pos.i);
     if (!cur) { endTimer(); return; }
   }
@@ -481,6 +500,7 @@ const ACT = {
     if (await giveFile(`trenuvannya-kopiya-${today}.json`, 'application/json', L.makeBackup(state, Date.now()))) { store.set(KEY_COPY, today); render(); }
   },
   csv() { giveFile(`trenuvannya-${today}.csv`, 'text/csv', L.makeCsv(state)); },
+  sound(b) { beep(SIGNAL[b.dataset.k]); },
   restore() { $('file').value = ''; $('file').click(); },
   unrestore() {
     ask('Скасувати відновлення?', 'Повернуться записи, які були до нього. Усе, що ви додали після відновлення, зникне.', 'Повернути попередні', () => {

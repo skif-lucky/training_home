@@ -77,10 +77,12 @@ parts.push(async () => { // Силове тренування
   await shot(p, '2-taimer');
   await p.evaluate(() => { window.beeps = 0; });
   assert.ok(await p.evaluate(() => document.querySelector('#timer .big').offsetHeight) < 80);
-  await p.clock.runFor(60300);
+  await p.clock.runFor(50000); assert.equal(await p.evaluate(() => window.beeps), 0);
+  await p.clock.runFor(10300);
   assert.equal(await p.getAttribute('#timer', 'class'), 'ready');
-  assert.ok(await p.evaluate(() => window.beeps) > 0);
+  assert.equal(await p.evaluate(() => window.beeps), 2);
   await p.clock.runFor(30000);
+  assert.equal(await p.evaluate(() => window.beeps), 5);
   assert.equal(await p.isVisible('#timer'), false);
   pass('П4: сигнали на 60-й і 90-й секунді, зміна кольору');
 
@@ -182,7 +184,9 @@ parts.push(async () => { // Вага тіла, копія, CSV, налаштув
   assert.ok(ys[0] < ys[1] && ys[1] < ys[2]); assert.equal(await p.locator('#c-body [data-goal="78"]').count(), 1);
   await layout(p, 'вага'); await p.clock.runFor(4000); await shot(p, '9-vaha');
   pass('А19: графік ваги тіла й ціль');
-  await p.click('[data-k=settings]'); await layout(p, 'налаштування'); await shot(p, '10-nalashtuvannya', true);
+  await p.click('[data-k=settings]'); await layout(p, 'налаштування');
+  const box = await p.locator('#view select, #view .card input:not([type=file])').evaluateAll(a => a.map(x => { const r = x.getBoundingClientRect(); return [r.left, r.width, r.height].join(); }));
+  assert.equal(box.length, 3); assert.equal(new Set(box).size, 1, box.join(' | ')); await shot(p, '10-nalashtuvannya', true);
   await p.selectOption('[data-in=step]', '0.5'); await p.fill('[data-in=max]', '14,5'); await p.locator('[data-in=max]').blur();
   await p.fill('[data-in=start]', '2027-01-11'); await p.locator('[data-in=start]').blur();
   assert.equal((await saved(p)).start, '2027-01-11');

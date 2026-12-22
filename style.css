@@ -19,6 +19,9 @@ button:disabled{opacity:.4}
 .main{background:var(--act);color:var(--on)}
 .wide{width:100%;margin-top:10px}
 input,select,textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid #5a5e68;background:var(--card);padding:10px 12px}
+input,select{-webkit-appearance:none;appearance:none;display:block;height:52px;max-width:100%;min-inline-size:0;margin:0}
+select{padding-right:44px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b2b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/22px;text-overflow:ellipsis}
+input[type=date]{text-align:left;line-height:30px}input::-webkit-date-and-time-value{text-align:left;margin:0}
 textarea{min-height:88px;resize:vertical;display:block}
 label{display:block;margin:12px 0}label span{display:block;margin-bottom:4px;color:var(--dim);font-size:15px}
 .top{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:8px}
@@ -59,7 +62,7 @@ details summary{min-height:48px;display:flex;align-items:center;cursor:pointer;c
 #sheet{position:fixed;inset:0;background:#000a;z-index:10;display:flex;align-items:end;justify-content:center}
 #sheet>div{background:var(--card);border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));width:100%;max-width:620px;max-height:92vh;overflow:auto}
 .step{display:grid;grid-template-columns:72px 1fr 72px;gap:10px;margin:8px 0 18px}
-.step button{min-height:64px;font-size:30px;padding:0}.step input{text-align:center;font-size:28px;font-weight:700}
+.step button{min-height:64px;font-size:30px;padding:0}.step input{height:64px;text-align:center;font-size:28px;font-weight:700}
 #toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));margin:auto;max-width:560px;background:var(--ink);color:#17181b;border-radius:12px;padding:12px 16px;font-weight:600;z-index:20;opacity:0;pointer-events:none;transform:translateY(-10px);transition:.2s}
 #toast.on{opacity:1;transform:none}
 svg.chart{display:block;width:100%;height:210px}
