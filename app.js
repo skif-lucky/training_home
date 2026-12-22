@@ -2,7 +2,7 @@
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';

@@ -258,6 +258,19 @@ parts.push(async () => { // Вибір іншого тренування
   await p.context().close(); await q.context().close();
   pass('Вибір тренування: сьогодні й учора, попередження, подальший розклад');
 });
+parts.push(async () => { // Налаштування завжди під рукою
+  const p = await open();
+  for (const tab of ['today', 'week', 'progress']) {
+    await p.click(`#tabs [data-k=${tab}]`);
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    if (tab === 'today') { assert.ok(await p.evaluate(() => scrollY) > 500); await shot(p, '14-zakripleno'); }
+    const y = (await p.locator('[data-f=gear]').boundingBox()).y;
+    assert.ok(y >= 0 && y < 20, tab + ' ' + y);
+    await p.click('[data-f=gear]'); assert.equal(await h1(p), 'Налаштування'); assert.equal(await p.evaluate(() => scrollY), 0);
+  }
+  await p.context().close();
+  pass('Іконка налаштувань закріплена вгорі на всіх екранах');
+});
 await Promise.all(parts.map(f => f())); // незалежні частини йдуть одночасно, у різних вікнах
 { // Без інтернету й оновлення: окремо, бо тут вимикається сервер
   const p = await open(undefined, base({ body: { '2026-12-22': 80 } }), { sw: true });
