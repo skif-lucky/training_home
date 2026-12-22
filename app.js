@@ -1,9 +1,9 @@
 // Екран, збереження, таймер. Правила програми — у logic.js, вправи — у program.js.
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
-import { DAY_ICON, SCHEMES } from './art.js';
+import { DAY_ICON, SCHEMES, VIEWS } from './art.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -15,6 +15,7 @@ const shortDate = d => `${WD[L.weekday(d)]} ${d.slice(8)}.${d.slice(5, 7)}`;
 const ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l5 5L20 7"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>',
 };
 
@@ -140,7 +141,7 @@ function exerciseCard(ex, d, pd, e, isToday, future) {
   const reps = ex.reps + (ex.sides ? ` на ${ex.sides}` : '');
   return `<section class="card ${full ? 'full' : ''}"><h3>${esc(ex.name)}</h3>
     <p class="dim">${n} підходи × ${esc(reps)} · <span style="white-space:nowrap">відпочинок ${ex.rest.join('–')} с</span></p>
-    <div class="links">${SCHEMES[ex.id] ? `<button data-act="scheme" data-ex="${ex.id}">Схема</button>` : ''}${ex.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
+    <div class="links">${SCHEMES.has(ex.id) ? `<button data-act="scheme" data-ex="${ex.id}">Схема</button>` : ''}${ex.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
     ${last ? `<p class="small dim">Минулого разу, ${L.ua(last.d).slice(0, 5)}: ${L.describeSets(ex, last.sets)}</p>` : ''}
     ${rows.join('')}
     ${h ? `<div class="tip">Усі підходи виконано. ${h}</div>` : hl ? `<div class="tip">Минулого разу все вийшло. ${hl}</div>` : ''}</section>`;
@@ -523,9 +524,9 @@ const ACT = {
   },
   csv() { giveFile(`trenuvannya-${today}.csv`, 'text/csv', L.makeCsv(state)); },
   scheme(b) {
-    const s = SCHEMES[b.dataset.ex], ex = exById(current().pd, b.dataset.ex);
-    openSheet(`<h3>${esc(ex.name)}</h3><div class="scheme">${s.draw()}</div><p>${s.start}</p><ol>${s.points.map(t => `<li>${t}</li>`).join('')}</ol><p>${s.depth}</p>
-      <p class="small dim">Спрощена схема. Докладна техніка:</p><div class="links">${ex.links.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</div>
+    const id = b.dataset.ex, ex = exById(current().pd, id);
+    openSheet(`<div class="top2"><h3>${esc(ex.name)}</h3><button class="icon" data-act="close" aria-label="Закрити">${ICON.close}</button></div>
+      ${VIEWS.map(([v, name]) => `<figure><figcaption>${name}</figcaption><img src="schemes/${id}-${v}.webp" width="850" height="575" alt="${esc(ex.name)}, ${name.toLowerCase()}: початок і кінець руху"></figure>`).join('')}
       <button class="main wide" data-act="close">Закрити</button>`);
     $('sheet').firstChild.scrollTop = 0;
   },

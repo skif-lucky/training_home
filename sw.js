@@ -1,9 +1,10 @@
 // Робота без інтернету. Під час кожного оновлення додатка змінюйте VERSION.
 // Тут лежать лише файли додатка: історія тренувань зберігається окремо й не зачіпається.
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const PREFIX = 'trenuvannya-vdoma-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'program.js', 'art.js', 'manifest.webmanifest',
+  'schemes/goblet-squat-side.webp', 'schemes/goblet-squat-angle.webp', 'schemes/goblet-squat-front.webp',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => {

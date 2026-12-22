@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SHOTS = process.env.SHOTS;
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
-const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' };
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', webmanifest: 'application/manifest+json' };
 let swVersion = null, down = false;
 const server = http.createServer(async (q, r) => {
   if (down) { q.socket.destroy(); return; }
@@ -274,12 +274,14 @@ parts.push(async () => { // Налаштування завжди під рук�
 parts.push(async () => { // Іконки та схема
   const p = await open();
   await p.click('[data-act=scheme]'); await layout(p, 'схема'); await shot(p, '15-skhema');
-  assert.equal(await p.locator('#sheet li').count(), 5); assert.equal(await p.locator('#sheet .scheme svg text').count(), 7);
-  await p.click('#sheet [data-act=close]'); await p.click('[data-k=week]'); await layout(p, 'іконки'); await shot(p, '16-ikonky', true);
+  await p.waitForFunction(() => [...document.querySelectorAll('#sheet img')].every(i => i.complete && i.naturalWidth > 600));
+  assert.equal(await p.locator('#sheet img').count(), 3); await shot(p, '15-skhema');
+  await p.locator('#sheet > div').evaluate(e => { e.scrollTop = 9999; }); await shot(p, '15-skhema-2');
+  await p.locator('#sheet [data-act=close]').first().click(); await p.click('[data-k=week]'); await layout(p, 'іконки'); await shot(p, '16-ikonky', true);
   const icons = await p.locator('.day .ico').evaluateAll(a => a.map(x => x.innerHTML));
   assert.equal(icons.length, 7); assert.equal(new Set(icons).size, 7);
   await p.context().close();
-  pass('Н1, Н2: сім різних іконок, схема присідання');
+  pass('Н1, Н2: сім різних іконок, схема в трьох ракурсах');
 });
 await Promise.all(parts.map(f => f())); // незалежні частини йдуть одночасно, у різних вікнах
 { // Без інтернету й оновлення: окремо, бо тут вимикається сервер
@@ -289,6 +291,7 @@ await Promise.all(parts.map(f => f())); // незалежні частини й�
   const before = await saved(p);
   down = true;
   await p.reload(); await p.waitForSelector('#tabs button'); assert.ok(await h1(p));
+  assert.ok(await p.evaluate(async () => (await fetch('schemes/goblet-squat-front.webp')).ok));
   pass('А16: додаток відкривається без мережі');
   down = false;
   await p.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });

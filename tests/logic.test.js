@@ -133,3 +133,11 @@ test('А15: CSV — рядок на кожен запис, кома, лапки,
   assert.ok(csv.includes('22.12.2026;Підхід;1;Силове A;Присідання з гантеллю біля грудей (goblet squat);1;7,5;12;;'));
   assert.ok(csv.includes('"\'=1+1; тест"')); assert.ok(csv.includes(';80,5;'));
 });
+test('Кожна схема має три зображення, і всі вони доступні офлайн', async () => {
+  const { SCHEMES, VIEWS } = await import('../art.js');
+  const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
+  for (const id of SCHEMES) for (const [v] of VIEWS) {
+    assert.ok(existsSync(new URL(`../schemes/${id}-${v}.webp`, import.meta.url)), id + v);
+    assert.ok(sw.includes(`'schemes/${id}-${v}.webp'`), 'sw.js: ' + id + v);
+  }
+});

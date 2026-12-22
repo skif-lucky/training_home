@@ -48,8 +48,9 @@ label{display:block;margin:12px 0}label span{display:block;margin-bottom:4px;col
 .day{display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;gap:10px;padding:8px 12px;width:100%;text-align:left;align-items:center;background:var(--card);margin:8px 0;min-height:64px;font-weight:400}
 .ico{display:grid;place-items:center;width:40px;height:40px;border-radius:11px;background:#33363d;color:var(--act);flex:none}.ico svg{width:28px;height:28px}
 .title{display:flex;align-items:center;gap:12px}.title .ico{width:48px;height:48px}.title .ico svg{width:34px;height:34px}
-.links button{margin-right:16px;min-height:44px}.scheme svg{display:block;width:100%;margin:10px 0}
-#sheet ol{margin:8px 0;padding:0;list-style:none;counter-reset:n}#sheet li{counter-increment:n;display:grid;grid-template-columns:26px 1fr;gap:10px;margin:8px 0}#sheet li::before{content:counter(n);width:26px;height:26px;border-radius:50%;background:var(--slow);color:#0f1216;font-weight:700;font-size:15px;display:grid;place-items:center}
+.links button{margin-right:16px;min-height:44px}
+.top2{display:flex;justify-content:space-between;align-items:start;gap:8px;position:sticky;top:-20px;background:var(--card);margin:-20px 0 0;padding:20px 0 8px;z-index:1}
+figure{margin:0 0 8px;position:relative}figure img{display:block;width:100%;height:auto}figcaption{position:absolute;right:0;top:4px;color:var(--dim);font-size:15px;font-weight:600}
 .day b{display:block;font-weight:600}.day.now{outline:2px solid var(--act)}
 .day .st{font-size:14px;font-weight:600;white-space:nowrap}
 .done{color:var(--ok)}.partial{color:#f2c14e}.missed{color:#ff9d86}.rest,.plan,.today{color:var(--dim)}
