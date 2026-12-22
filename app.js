@@ -2,7 +2,7 @@
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -90,8 +90,10 @@ function viewDay() {
   } else if (isToday && L.timeline(state, today).ask) {
     out += `<div class="warn"><b>Була перерва 7 днів або довша.</b><p>Продовжити з того самого місця чи повернутися на тиждень назад?</p>
       <div class="row"><button data-act="resume" data-pd="${pd}">Продовжити</button><button class="main" data-act="resume" data-pd="${Math.max(1, pd - 7)}">На тиждень назад</button></div></div>`;
-  } else if (isToday && state.anchors[d] && !L.hasMarks(e)) {
-    out += '<p class="small dim">Вибір після перерви враховано. <button data-act="resume-undo">Змінити вибір</button></p>';
+  }
+  if (!future) {
+    out += '<button class="wide" style="margin:4px 0 8px" data-act="pick" data-f="pick">Обрати інше тренування</button>';
+    if (state.anchors[d] && !L.hasMarks(e)) out += '<p class="small dim">Тренування на цей день обрано вручну. <button data-act="resume-undo">Скасувати вибір</button></p>';
   }
   if (future) out += '<div class="card">Це майбутнє тренування: його можна лише переглянути.</div>';
   else if (!isToday && day.kind !== 'rest') out += '<div class="card">Минулий день: відмітки можна виправити.</div>';
@@ -430,7 +432,26 @@ const ACT = {
   seg(b) { ui.seg = Number(b.dataset.n); render(); },
   'start-today'() { state.start = today; state.anchors = {}; save(); render(); },
   resume(b) { state.anchors[today] = Number(b.dataset.pd); save(); render(); },
-  'resume-undo'() { delete state.anchors[today]; save(); render(); },
+  'resume-undo'() { delete state.anchors[current().d]; save(); render(); },
+  pick() {
+    const { pd } = current(), first = (L.weekOf(pd) - 1) * 7 + 1;
+    openSheet(`<h2 style="margin-top:0">Яке тренування в цей день?</h2><p class="dim">Далі програма піде по порядку від обраного.</p>
+      ${Array.from({ length: 7 }, (_, i) => first + i).map(p => `<button class="wide ${p === pd ? 'main' : ''}" data-act="pick-set" data-pd="${p}">${L.dayAt(p).name}${p === pd ? ' (зараз)' : ''}</button>`).join('')}
+      <button class="wide" style="background:none" data-act="close">Скасувати</button>`);
+  },
+  'pick-set'(b) {
+    const { d, pd } = current(), to = Number(b.dataset.pd), e = state.log[d];
+    closeSheet();
+    if (to === pd) return;
+    const go = () => {
+      if (e) { e.sets = {}; e.stages = {}; e.finished = false; delete e.main; e.pd = to; }
+      state.anchors[d] = to;
+      if (timer && d === today) stopTimer();
+      save(); render(); scrollTo(0, 0);
+    };
+    if (L.hasMarks(e)) ask('Стерти відмітки цього дня?', `${L.ua(d)} уже є відмітки в тренуванні «${L.dayAt(pd).name}»: ${L.progressOf(e, pd).done}. Щоб перейти на «${L.dayAt(to).name}», їх буде стерто. Нотатка й інші дні залишаться.`, 'Стерти й перейти', go);
+    else go();
+  },
   mark(b) {
     const { d, pd } = current(), ex = exById(pd, b.dataset.ex), i = Number(b.dataset.i);
     if (d > today) return;

@@ -235,6 +235,29 @@ parts.push(async () => { // Масштаб: жест двома пальцями
   pass('Масштаб не змінюється жестами, прокручування працює');
   await ctx.close();
 });
+parts.push(async () => { // Вибір іншого тренування
+  const p = await open('2026-12-22T21:00:00', base({ log: { '2026-12-22': { ...day(1, 8), note: 'тест' } }, body: { '2026-12-22': 80 } }));
+  await p.click('[data-act=pick]'); await layout(p, 'вибір'); await shot(p, '12-vybir');
+  await p.click('[data-act=pick-set][data-pd="2"]'); await p.click('#sheet [data-act=close]');
+  assert.equal(await h1(p), 'Силове A'); assert.equal((await saved(p)).log['2026-12-22'].sets['goblet-squat'].length, 2);
+  await p.click('[data-act=pick]'); await p.click('[data-act=pick-set][data-pd="2"]'); await p.click('[data-act=yes]');
+  assert.equal(await h1(p), 'Легке кардіо'); await shot(p, '13-kardio-sohodni');
+  for (const k of ['warm', 'main', 'cool']) await p.click(`[data-f="s-${k}"]`);
+  await p.click('[data-act=finish]'); await p.reload(); await p.waitForSelector('h1');
+  assert.equal(await h1(p), 'Легке кардіо'); assert.match(await p.textContent('#view'), /Виконано 3 з 3/);
+  const s = await saved(p); assert.equal(s.log['2026-12-22'].note, 'тест'); assert.equal(s.body['2026-12-22'], 80);
+  await p.click('[data-k=week]');
+  const names = await p.locator('.day').evaluateAll(a => a.map(x => x.dataset.d.slice(5) + ' ' + x.querySelector('b').textContent));
+  assert.deepEqual(names, ['12-22 Легке кардіо', '12-23 Силове B', '12-24 Відпочинок: ходьба + розтяжка', '12-25 Інтервали + кор', '12-26 Силове C', '12-27 Відпочинок']);
+  await p.click('[data-f="seg+"]'); assert.match(await p.locator('.day').first().textContent(), /28\.12\s*Силове A/);
+  // Забули записати ввечері: виправляємо вчорашній день уранці.
+  const q = await open('2026-12-23T09:00:00', base());
+  await q.click('[data-k=week]'); await q.click('[data-d="2026-12-22"]'); await q.click('[data-act=pick]'); await q.click('[data-act=pick-set][data-pd="2"]');
+  assert.equal(await h1(q), 'Легке кардіо'); await q.click('[data-f="s-main"]'); await q.click('[data-k=today]');
+  assert.equal(await h1(q), 'Силове B');
+  await p.context().close(); await q.context().close();
+  pass('Вибір тренування: сьогодні й учора, попередження, подальший розклад');
+});
 await Promise.all(parts.map(f => f())); // незалежні частини йдуть одночасно, у різних вікнах
 { // Без інтернету й оновлення: окремо, бо тут вимикається сервер
   const p = await open(undefined, base({ body: { '2026-12-22': 80 } }), { sw: true });
