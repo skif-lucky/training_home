@@ -218,6 +218,19 @@ parts.push(async () => { // Пошкоджена пам'ять
   pass('З3: пошкоджені дані не стираються мовчки');
   await p.context().close();
 });
+parts.push(async () => { // Масштаб: жест двома пальцями й подвійний дотик
+  const ctx = await browser.newContext({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const p = await ctx.newPage(); await p.goto(URL0); await p.waitForSelector('h1');
+  const cdp = await ctx.newCDPSession(p), scale = () => p.evaluate(() => visualViewport.scale);
+  await cdp.send('Input.synthesizePinchGesture', { x: 180, y: 300, scaleFactor: 2 });
+  assert.equal(await scale(), 1);
+  await cdp.send('Input.synthesizeTapGesture', { x: 100, y: 120, tapCount: 2 }); await p.waitForTimeout(400);
+  assert.equal(await scale(), 1);
+  await cdp.send('Input.synthesizeScrollGesture', { x: 180, y: 400, yDistance: -300 });
+  assert.ok(await p.evaluate(() => scrollY) > 100);
+  pass('Масштаб не змінюється жестами, прокручування працює');
+  await ctx.close();
+});
 await Promise.all(parts.map(f => f())); // незалежні частини йдуть одночасно, у різних вікнах
 { // Без інтернету й оновлення: окремо, бо тут вимикається сервер
   const p = await open(undefined, base({ body: { '2026-12-22': 80 } }), { sw: true });

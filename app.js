@@ -2,7 +2,7 @@
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -584,6 +584,8 @@ function checkDay() {
   render();
   return true;
 }
+// Safari на iPhone: забороняємо масштаб двома пальцями.
+for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, ev => ev.preventDefault(), { passive: false });
 setInterval(checkDay, 30000);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
