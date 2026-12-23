@@ -104,10 +104,23 @@ grip=dict(hdir=[-.18,-.90,.38],palm=[-.35,.2,.9],curl=[22,30,20],thumb=[0,0,1,0]
 def goblet(bell): return dict(grip,bells=[(bell,[0,0,1])],wrist=[.058,bell[1]+.085,bell[2]+.045])
 POSES={'goblet-squat':[
  dict(goblet([0,-.205,1.215]),hip=[0,.02,.853],pelvis=0,spine=[0,0,0],neck=[0,0],ankle=[.150,.035,.066],knee=[.25,-1,0],toe=8),
- dict(goblet([0,-.245,.645]),hip=[0,.215,.392],pelvis=40,spine=[-7,-7,0],neck=[-10,-10],ankle=[.165,.035,.066],knee=[.62,-1,.1],toe=12)]}
+ dict(goblet([0,-.258,.640]),hip=[0,.215,.392],pelvis=29,spine=[2,2,-3],neck=[-12,-13],ankle=[.165,.035,.066],knee=[.62,-1,.1],toe=12)]}
+# load zones: 1 = most loaded (red), .5 = medium (yellow), the rest is not marked
+LOAD={'goblet-squat':{'Gluteus max':1,'front thigh':1,'back thigh':.5,'lower back':.5}}
+def heat(M,load):
+    mus=json.load(open('w/mus.json'));h=np.zeros(len(M['V']));v=M['V']
+    for k,x in load.items():
+        if k=='lower back': j=(v[:,2]>.93)&(v[:,2]<1.13)&(v[:,1]>.045)&(np.abs(v[:,0])<.085)
+        elif 'thigh' in k:      # around the thigh bone: front and outer side / inner and back side
+            H,K=rig['thigh.l'][0],rig['thigh.l'][1];t=np.clip((H[2]-v[:,2])/(H[2]-K[2]),0,1);ax=np.abs(v[:,0])-(H[0]+(K[0]-H[0])*t);ay=(H[1]+(K[1]-H[1])*t)-v[:,1]
+            front=ay+.45*ax>-.012;j=(v[:,2]>.462)&(np.abs(v[:,0])<.21)&(front&(v[:,2]<.86-.5*np.clip(.10-np.abs(v[:,0]),0,1)) if 'front' in k else ~front&(v[:,2]<.80))
+        else: j=np.isin(M['mid'],[i for i,m in enumerate(mus) if m[0]=='M' and re.search(k,m)])
+        h[j]=np.maximum(h[j],x)
+    for k in range(2200): h=M['L']@h
+    return h.astype('f')
 if __name__=='__main__':
     import sys
-    M=load();out={}
+    M=load();out={'zone':heat(M,LOAD[sys.argv[1]])}
     for i,p in enumerate(POSES[sys.argv[1]]):
         s=solve(p);out[f'v{i}']=deform(M,s).astype('f');out[f'head{i}']=np.c_[s.R['head'],s.p['head']-s.R['head']@rig['head'][0]];out[f'bells{i}']=np.array([np.r_[c,u] for c,u in p['bells']]);print('Q pose',i,'twist',s.tw,{b:s.p[b].round(3).tolist() for b in('chest','head','arm.l','fore.l','hand.l','thigh.l','shin.l','foot.l')})
     np.savez('w/posed.npz',**out)

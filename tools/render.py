@@ -13,8 +13,10 @@ class N:
     def n(s,k,**p):
         x=s.t.nodes.new(k);[setattr(x,a,b) for a,b in p.items()];return x
     def l(s,a,b): s.t.links.new(a,b)
+lin=lambda h,k=1:tuple(k*(((c/255+.055)/1.055)**2.4 if c>10 else c/3294.6) for c in bytes.fromhex(h))
+SKIN=lin('fef5e4',.86);HAIR=lin('814000',.75)
 def simple(n,c,r,metal=0,coat=0):
-    x=N(n);x.b.inputs['Base Color'].default_value=(c,c,c*1.04,1);x.b.inputs['Roughness'].default_value=r;x.b.inputs['Metallic'].default_value=metal;x.b.inputs['Coat Weight'].default_value=coat;return x.m
+    x=N(n);x.b.inputs['Base Color'].default_value=(*(c if isinstance(c,tuple) else (c,c,c*1.04)),1);x.b.inputs['Roughness'].default_value=r;x.b.inputs['Metallic'].default_value=metal;x.b.inputs['Coat Weight'].default_value=coat;return x.m
 def bodymat():
     x=N('body');A=lambda n:x.n('ShaderNodeAttribute',attribute_name=n)
     fib,kind,cl=A('fib'),A('kind'),A('cloth')
@@ -35,25 +37,30 @@ def bodymat():
     mus=rng(kind.outputs['Fac'],.0,.9,1,0)           # 1 on muscle, 0 on skin
     ten=rng(kind.outputs['Fac'],2,3,0,1)
     clo=rng(cl.outputs['Fac'],.42,.58,0,1)
-    geo=x.n('ShaderNodeNewGeometry');cav=rng(geo.outputs['Pointiness'],.42,.54,.18,1.2)
-    ao=x.n('ShaderNodeAmbientOcclusion',samples=8);ao.inputs['Distance'].default_value=.045;aof=rng(ao.outputs['AO'],.30,.97,.22,1)
-    st=rng(f,.36,.64,.78,1.13);stm=math('ADD',math('MULTIPLY',st,mus),math('SUBTRACT',1,mus))
-    base=math('ADD',.27,math('MULTIPLY',ten,.13))
-    c=math('MULTIPLY',math('MULTIPLY',base,stm),math('MULTIPLY',cav,aof))
-    mx=x.n('ShaderNodeMix',data_type='FLOAT');x.l(clo,mx.inputs[0]);x.l(c,mx.inputs[2]);mx.inputs[3].default_value=.011;x.l(math('SUBTRACT',.45,math('MULTIPLY',clo,.33)),x.b.inputs['Specular IOR Level'])
-    co=x.n('ShaderNodeCombineColor')
-    for i,k in enumerate((1.0,1.0,1.02)): x.l(math('MULTIPLY',mx.outputs[0],k),co.inputs[i])
-    x.l(co.outputs[0],x.b.inputs['Base Color'])
+    geo=x.n('ShaderNodeNewGeometry');cav=rng(geo.outputs['Pointiness'],.40,.53,.45,1.06)
+    ao=x.n('ShaderNodeAmbientOcclusion',samples=8);ao.inputs['Distance'].default_value=.045;aof=rng(ao.outputs['AO'],.25,.95,.45,1)
+    st=rng(f,.36,.64,.90,1.05);stm=math('ADD',math('MULTIPLY',st,mus),math('SUBTRACT',1,mus))
+    c=math('MULTIPLY',stm,math('MULTIPLY',cav,aof))
+    def mix(f,a,b):
+        m=x.n('ShaderNodeMix',data_type='RGBA');x.l(f,m.inputs[0])
+        for i,v in((6,a),(7,b)):
+            if isinstance(v,tuple): m.inputs[i].default_value=(*v,1)
+            else: x.l(v,m.inputs[i])
+        return m.outputs[2]
+    he=A('zone').outputs['Fac'];tone=mix(rng(he,.50,.88,0,1),(.95,.50,.02),(.80,.022,.012))     # yellow -> red
+    al=math('MULTIPLY',rng(he,.06,.55,0,.97),math('SUBTRACT',1,math('MULTIPLY',clo,.22)))
+    col=mix(al,mix(clo,SKIN,(.018,.018,.019)),tone);x.l(math('SUBTRACT',.45,math('MULTIPLY',clo,.33)),x.b.inputs['Specular IOR Level'])
+    sh=x.n('ShaderNodeVectorMath',operation='SCALE');x.l(col,sh.inputs[0]);x.l(c,sh.inputs['Scale']);x.l(sh.outputs[0],x.b.inputs['Base Color'])
     x.l(math('ADD',.46,math('MULTIPLY',clo,.35)),x.b.inputs['Roughness'])
-    bp=x.n('ShaderNodeBump');bp.inputs['Distance'].default_value=.0035;x.l(math('MULTIPLY',math('MULTIPLY',mus,math('SUBTRACT',1,clo)),.55),bp.inputs['Strength']);x.l(f,bp.inputs['Height']);x.l(bp.outputs[0],x.b.inputs['Normal'])
+    bp=x.n('ShaderNodeBump');bp.inputs['Distance'].default_value=.0035;x.l(math('MULTIPLY',math('MULTIPLY',mus,math('SUBTRACT',1,clo)),.22),bp.inputs['Strength']);x.l(f,bp.inputs['Height']);x.l(bp.outputs[0],x.b.inputs['Normal'])
     return x.m
-MB=bodymat();MH=simple('hair',.035,.55);MP=simple('plate',.03,.38,0,.25);MG=simple('grip',.35,.3,1)
+MB=bodymat();MH=simple('hair',HAIR,.6);MH.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.12;MP=simple('plate',.045,.38,0,.25);MG=simple('grip',.35,.3,1)
 def link(me,m):
     o=D.objects.new('o',me);S.collection.objects.link(o);me.materials.clear();me.materials.append(m);return o
 def body(V):
     me=D.meshes.new('m');me.vertices.add(len(V));me.vertices.foreach_set('co',V.ravel());me.loops.add(Q.size);me.loops.foreach_set('vertex_index',Q.ravel());me.polygons.add(len(Q));me.polygons.foreach_set('loop_start',np.arange(len(Q))*4);me.polygons.foreach_set('loop_total',np.full(len(Q),4));me.update();me.polygons.foreach_set('use_smooth',np.ones(len(Q),bool))
-    for k,t in(('fib','FLOAT_VECTOR'),('kind','FLOAT'),('cloth','FLOAT')):
-        me.attributes.new(k,t,'POINT').data.foreach_set('vector' if t!='FLOAT' else 'value',z[k].astype('f').ravel())
+    for k,t in(('fib','FLOAT_VECTOR'),('kind','FLOAT'),('cloth','FLOAT'),('zone','FLOAT')):
+        me.attributes.new(k,t,'POINT').data.foreach_set('vector' if t!='FLOAT' else 'value',(po if k=='zone' else z)[k].astype('f').ravel())
     return link(me,MB)
 def cyl(c,u,h,r,m,bev=.004):
     bpy.ops.mesh.primitive_cylinder_add(vertices=72,radius=r,depth=h);o=bpy.context.object;o.matrix_world=Matrix.Translation(Vector(c))@Vector(u).to_track_quat('Z','Y').to_matrix().to_4x4()
@@ -67,11 +74,11 @@ def bell(c,u):
 S.render.engine='CYCLES';S.cycles.samples=SP;S.cycles.use_adaptive_sampling=True;S.cycles.use_denoising=True;S.cycles.denoiser='OPENIMAGEDENOISE';S.cycles.max_bounces=4
 S.view_settings.view_transform='Standard';S.render.film_transparent=True
 H=round(WD*575/320);S.render.resolution_x=WD;S.render.resolution_y=H
-w=D.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.55,.6,.7,1);w.node_tree.nodes['Background'].inputs[1].default_value=.26
+w=D.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.68,.67,.66,1);w.node_tree.nodes['Background'].inputs[1].default_value=.26
 cam=D.cameras.new('c');co=D.objects.new('c',cam);S.collection.objects.link(co);S.camera=co;cam.sensor_fit='VERTICAL';cam.angle_y=2*np.arctan(.208/2)
 def area(e,s):
     l=D.lights.new('a','AREA');l.energy=e;l.size=s;o=D.objects.new('a',l);S.collection.objects.link(o);return o
-key,fill,rim,rim2=area(150,.7),area(6,3),area(90,1.2),area(45,1.2)
+key,fill,rim,rim2=area(96,.9),area(5,3),area(45,1.2),area(24,1.2)
 bpy.ops.mesh.primitive_plane_add(size=12);fl=bpy.context.object;fl.is_shadow_catcher=True
 from PIL import Image
 bg=np.array([33,35,39.])

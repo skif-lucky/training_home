@@ -51,7 +51,7 @@ kind=np.where(skin,1.,0.);kind=np.where(~skin&tend[mid],.5,kind)
 handfoot=(V[:,2]>1.5)|((np.abs(V[:,0])>.2)&(V[:,2]<.85))|(V[:,2]<.07);kind=np.where(handfoot,1.,0.)
 for k in range(60):kind=L@kind
 P('ids',skin.mean())
-# more relief and some extra volume (head, hands and feet stay)
+# softer relief and some extra volume (head, hands and feet stay)
 def nrm0(X):
     N=np.zeros_like(X);c=np.cross(X[F[:,1]]-X[F[:,0]],X[F[:,2]]-X[F[:,0]])
     for q in range(3):
@@ -64,7 +64,7 @@ for k in range(150):vol=L@vol
 kn=np.exp(-((V[:,2]-.468)/.030)**2)*np.clip((.03-V[:,1])/.03,0,1);sc=np.exp(-(((V[:,2]-1.405)/.028)**2))*np.clip((V[:,1]-.03)/.03,0,1)
 lo=np.clip(kn*1.3+sc*1.2,0,1)[:,None]
 for k in range(45):V=V+(L@V-V)*lo
-V=V+((V-S0)*.75*(1-lo)+nrm0(S0)*vol[:,None])*g
+V=V+((V-S0)*-.30*(1-lo)+nrm0(S0)*vol[:,None])*g
 # shorts
 hem=.665+.0*V[:,0];zz=V[:,2];x=np.abs(V[:,0])
 cloth=(zz>hem)&(zz<.975)&(x<.215)&~((x>.195)&(zz<.9))
