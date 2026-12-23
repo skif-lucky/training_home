@@ -136,7 +136,8 @@ test('А15: CSV — рядок на кожен запис, кома, лапки,
 test('Кожна схема має три відео з першими кадрами, і всі вони доступні офлайн', async () => {
   const { SCHEMES, VIEWS } = await import('../art.js');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');
-  for (const id of SCHEMES) for (const [v] of VIEWS) for (const t of ['webp', 'mp4']) {
+  assert.deepEqual([...SCHEMES.keys()].sort(), [...new Set(DAYS.flatMap(d => (d.exercises || []).map(e => e.id)))].sort(), 'схема є для кожної вправи');
+  for (const id of SCHEMES.keys()) for (const [v] of VIEWS) for (const t of ['webp', 'mp4']) {
     assert.ok(existsSync(new URL(`../schemes/${id}-${v}.${t}`, import.meta.url)), id + v);
     assert.ok(sw.includes(`'schemes/${id}-${v}.${t}'`), 'sw.js: ' + id + v);
   }

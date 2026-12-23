@@ -3,7 +3,7 @@ import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 import { DAY_ICON, SCHEMES, VIEWS } from './art.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const videoUrls = [];
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
@@ -528,7 +528,7 @@ const ACT = {
   scheme(b) {
     const id = b.dataset.ex, ex = exById(current().pd, id);
     openSheet(`<div class="top2"><h3>${esc(ex.name)}</h3><button class="icon" data-act="close" aria-label="Закрити">${ICON.close}</button></div>
-      ${VIEWS.map(([v, name]) => `<figure class="paused"><video data-act="play" data-src="schemes/${id}-${v}.mp4" poster="schemes/${id}-${v}.webp" width="640" height="1150" autoplay muted loop playsinline disablepictureinpicture aria-label="${esc(ex.name)}, ${name.toLowerCase()}: анімація руху"></video></figure>`).join('')}
+      ${VIEWS.map(([v, name], i) => { const [w, h] = SCHEMES.get(id)[i]; return `<figure class="paused${w > h ? ' wide' : ''}"><video data-act="play" data-src="schemes/${id}-${v}.mp4" poster="schemes/${id}-${v}.webp" width="${w}" height="${h}" autoplay muted loop playsinline disablepictureinpicture aria-label="${esc(ex.name)}, ${name.toLowerCase()}: анімація руху"></video></figure>`; }).join('')}
       <button class="main wide" data-act="close">Закрити</button>`);
     $('sheet').firstChild.scrollTop = 0;
     videoUrls.splice(0).forEach(u => URL.revokeObjectURL(u));

@@ -287,6 +287,26 @@ parts.push(async () => { // Іконки та схема
   await p.context().close();
   pass('Н1, Н2: сім різних іконок, схема в трьох ракурсах');
 });
+parts.push(async () => { // Схеми всіх вправ: відкриваються, грають, розміри правильні
+  const seen = new Set();
+  for (const n of [1, 3, 5, 6]) { // номер дня програми; попередні дні вже закрито
+    const at = k => `2026-12-${21 + k}`, log = {};
+    for (let k = 1; k < n; k++) if (k !== 4) log[at(k)] = { ...day(k, 8), stages: { warm: true, main: true, cool: true }, finished: true };
+    const p = await open(at(n) + 'T20:00:00', base({ log }));
+    for (const b of await p.locator('[data-act=scheme]').all()) {
+      const id = await b.getAttribute('data-ex'); if (seen.has(id)) continue; seen.add(id);
+      await b.click(); await layout(p, id);
+      await p.waitForFunction(() => { const a = [...document.querySelectorAll('#sheet video')]; return a.length === 3 && a.every(v => !v.paused && v.currentTime > .3); });
+      const bad = await p.locator('#sheet video').evaluateAll(a => a.filter(v => v.videoWidth !== +v.getAttribute('width') || v.videoHeight !== +v.getAttribute('height')
+        || Math.abs(v.clientWidth / v.clientHeight - v.videoWidth / v.videoHeight) > .02).map(v => v.dataset.src));
+      assert.deepEqual(bad, [], id); await shot(p, '17-' + id);
+      await p.locator('#sheet [data-act=close]').first().click();
+    }
+    await p.context().close();
+  }
+  assert.equal(seen.size, 15);
+  pass('Н3, Н4: схеми всіх 15 вправ відкриваються й рухаються');
+});
 await Promise.all(parts.map(f => f())); // незалежні частини йдуть одночасно, у різних вікнах
 { // Без інтернету й оновлення: окремо, бо тут вимикається сервер
   const p = await open(undefined, base({ body: { '2026-12-22': 80 } }), { sw: true });
@@ -295,7 +315,7 @@ await Promise.all(parts.map(f => f())); // незалежні частини й�
   const before = await saved(p);
   down = true;
   await p.reload(); await p.waitForSelector('#tabs button'); assert.ok(await h1(p));
-  assert.ok(await p.evaluate(async () => (await Promise.all(['webp', 'mp4'].map(t => fetch('schemes/goblet-squat-front.' + t)))).every(r => r.ok)));
+  assert.ok(await p.evaluate(async () => (await Promise.all(['webp', 'mp4'].map(t => fetch('schemes/dead-bug-front.' + t)))).every(r => r.ok)));
   await p.click('[data-act=scheme]'); await p.waitForFunction(() => [...document.querySelectorAll('#sheet video')].every(v => v.currentTime > .5));
   pass('А16: додаток відкривається без мережі');
   down = false;
