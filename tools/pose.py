@@ -138,6 +138,7 @@ def goblet(bell): return dict(grip,bells=[(bell,[0,0,1])],wrist=[.058,bell[1]+.0
 POSES={'goblet-squat':[
  dict(goblet([0,-.205,1.215]),hip=[0,.02,.853],pelvis=0,spine=[0,0,0],neck=[0,0],ankle=[.150,.035,.066],knee=[.25,-1,0],toe=8),
  dict(goblet([0,-.258,.640]),hip=[0,.215,.392],pelvis=29,spine=[2,2,-3],neck=[-12,-13],ankle=[.165,.035,.066],knee=[.62,-1,.1],toe=12)]}
+
 stand=dict(hip=[0,.02,.855],pelvis=0,spine=[0,0,0],neck=[0,0],ankle=[.10,.035,.066],knee=[.15,-1,0],toe=3,clav=[0,0])
 fist=dict(curl=[58,72,45],thumb=[0,0,1,0]);flat=dict(curl=[-14,-12,-6],thumb=[0,0,1,0])
 hang=dict(fist,hold=1,ua=[.17,.10,-1],fa=[.10,-.10,-1],palm=[-1,0,0])
@@ -155,7 +156,7 @@ POSES.update({
  'bent-over-row':[dict(stand,**dict(hang,ua=[.12,-.02,-1],fa=[.06,-.10,-1],hip=[0,.185,.780],pelvis=50,spine=[4,2,0],neck=[-12,-12])),
                   dict(stand,**dict(hang,ua=[.28,.94,.08],fa=[.02,-.20,-1],hip=[0,.185,.780],pelvis=50,spine=[4,2,0],neck=[-12,-12],clav=[-10,0]))],
  'front-squat':[dict(wide,**rack),dict(low,**dict(rack,ua=[.24,-.42,-.88],fa=[.02,.03,1]))],
- 'squat-to-press':[dict(low,**dict(rack,ua=[.24,-.42,-.88],fa=[.02,.03,1])),dict(wide,**rack),dict(wide,**dict(rack,ua=[.32,-.05,1],fa=[-.10,.03,1],hdir=[-.03,.03,1],clav=[0,22]))],
+ 'squat-to-press':[dict(low,**dict(rack,ua=[.24,-.42,-.88],fa=[.02,.03,1])),dict(wide,**rack),dict(wide,**dict(rack,ua=[.20,-.13,1],fa=[-.03,.07,1],hdir=[0,.05,1],clav=[0,33]))],
  'reverse-lunge':[dict(stand,**dict(hang,L=dict(ankle=[.09,.035,.066],fdir=[.10,-1,0],fup=[0,0,1],toes=0,knee=[.05,-1,0]))),
                   dict(stand,**dict(hang,ua=[.17,.02,-1],hip=[0,.375,.492],pelvis=9,ankle=[.09,.035,.066],knee=[.08,-1,0],
                        L=dict(ankle=[.09,.785,.128],fdir=[.02,-.25,-1],fup=[0,-1,.25],toes=62,knee=[0,-.55,-1])))],
@@ -171,14 +172,16 @@ POSES.update({
                      wrist=[.17,-.215,.040],elbow=[.3,1,0],hdir=[.03,-1,-.05],
                      L={},R=dict(fist,hold=1,ua=a,fa=f,hdir=f,palm=[-1,0,0],clav=[c,0])) for a,f,c in(([.14,.75,-.66],[.02,-.50,-.86],0),([.22,.93,.30],[.02,-.16,-1],-12))],
  'dead-bug':[dict(supine,**dict(flat,neck=[5,5],ua=[.04,.0,1],fa=[0,.06,1],palm=[-1,0,0],ta=[.05,0,1],sa=[0,-1,.04],fdir=[0,-.12,1],fup=[0,1,.12],**o)) for o in(
-     {'L':dict(ta=[.03,-1,.17],sa=[0,-1,.10]),'R':dict(ua=[.10,1,.20],fa=[.0,1,.27],clav=[0,18])},{},
-     {'R':dict(ta=[.03,-1,.17],sa=[0,-1,.10]),'L':dict(ua=[.10,1,.20],fa=[.0,1,.27],clav=[0,18])})],
+     {'L':dict(ta=[.03,-1,.17],sa=[0,-1,.10]),'R':dict(ua=[.12,1,.27],fa=[.0,1,.13],clav=[0,28])},{},
+     {'R':dict(ta=[.03,-1,.17],sa=[0,-1,.10]),'L':dict(ua=[.12,1,.27],fa=[.0,1,.13],clav=[0,28])})],
  'side-plank':[dict(fist,up=up,fwd=[-1,0,0],hip=[0,hy,hz],anchor='arm.l',at=[0,-.455,.325],spine=[[0,b,0]]*3,neck=[[0,-b/2,0]]*2,clav=[0,0],mat=1,toes=0,
      L=dict(ankle=[0,.80,.048],knee=[-1,0,0],fdir=[-1,0,0],fup=[0,-1,0],ua=[0,0,-1],fa=[-1,-.12,0],palm=[0,0,-1]),
      R=dict(ankle=[0,.80,.135],knee=[1,0,0],fdir=[1,0,0],fup=[0,-1,0],ua=[.02,.95,c],fa=[.10,.95,d],palm=[0,-.3,-1],curl=[5,8,5])) for up,hy,hz,b,c,d in(([0,-.966,.26],.03,.17,-12,-.50,-.62),([0,-.952,.307],.042,.33,0,-.22,-.32))],
 })
+def turn(a,b,t):                        # direction turns evenly
+    a,b=nz(a),nz(b);w=np.arccos(np.clip(a@b,-1,1));return a if w<1e-4 else (np.sin((1-t)*w)*a+np.sin(t*w)*b)/np.sin(w)
 def lerp(a,b,t):
-    if isinstance(a,dict): return {k:lerp(a[k],b[k],t) if k in b else a[k] for k in a}
+    if isinstance(a,dict): return {k:(turn if k=='ua' else lerp)(a[k],b[k],t) if k in b else a[k] for k in a}
     if isinstance(a,(list,tuple)): return [lerp(x,y,t) for x,y in zip(a,b)]
     return a if isinstance(a,str) else a+(b-a)*t
 def full(keys):                         # every key gets the same set of own side targets

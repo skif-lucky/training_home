@@ -38,9 +38,8 @@ cut=(V[:,2]<1.20)&(V[:,2]>.95);ii=np.flatnonzero(cut);cc,lab=connected_component
 x0=np.array([np.abs(V[ii[lab==q],0]).min() for q in range(cc)]);torso=np.zeros(n,bool);torso[ii]=x0[lab]<.05
 P('pieces',cc,np.bincount(lab).tolist()[:6],torso.sum())
 ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
-inner=torso|((V[:,2]>=1.20)&(np.abs(V[:,0])<.163+.35*np.clip(V[:,2]-1.285,0,.1)))
-keep=np.where(inner,ss(V[:,2],1.24,1.40),1.)
-for k in range(260):keep=L@keep
+ax_=np.abs(V[:,0]);keep=np.where(V[:,2]<1.20,1.-torso,np.maximum(ss(ax_,.160,.185),ss(ax_,.04,.178)*ss(V[:,2],1.14,1.31)))      # the chest and the back follow the shoulder softly
+for k in range(200):keep=L@keep
 aj=[j for j,b in enumerate(names) if b[:-2] in('arm','fore','hand')];cj=names.index('chest')
 lost=(W[:,aj]*(1-keep)[:,None]).sum(1);W[:,aj]*=keep[:,None];W[:,cj]+=lost
 # forearm twist
