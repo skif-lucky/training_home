@@ -10,7 +10,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = path.resolve(import.meta.dirname, '..');
 const SHOTS = process.env.SHOTS;
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
-const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', webmanifest: 'application/manifest+json' };
+const MIME = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webp: 'image/webp', mp4: 'video/mp4', webmanifest: 'application/manifest+json' };
 let swVersion = null, down = false;
 const server = http.createServer(async (q, r) => {
   if (down) { q.socket.destroy(); return; }
@@ -274,8 +274,12 @@ parts.push(async () => { // Налаштування завжди під рук�
 parts.push(async () => { // Іконки та схема
   const p = await open();
   await p.click('[data-act=scheme]'); await layout(p, 'схема'); await shot(p, '15-skhema');
-  await p.waitForFunction(() => [...document.querySelectorAll('#sheet img')].every(i => i.complete && i.naturalWidth > 600));
-  assert.equal(await p.locator('#sheet img').count(), 3); await shot(p, '15-skhema');
+  await p.waitForFunction(() => [...document.querySelectorAll('#sheet video')].every(v => v.src.startsWith('blob:')));
+  await p.waitForFunction(() => [...document.querySelectorAll('#sheet video')].every(v => !v.paused && v.currentTime > .7));
+  const v1 = p.locator('#sheet video').first(), paused = () => v1.evaluate(v => v.paused && v.parentNode.classList.contains('paused'));
+  await v1.click(); await p.waitForTimeout(100); assert.equal(await paused(), true);
+  await v1.click(); await p.waitForTimeout(100); assert.equal(await paused(), false);
+  assert.equal(await p.locator('#sheet video[autoplay][muted][loop][playsinline]').count(), 3); await shot(p, '15-skhema');
   await p.locator('#sheet > div').evaluate(e => { e.scrollTop = 9999; }); await shot(p, '15-skhema-2');
   await p.locator('#sheet [data-act=close]').first().click(); await p.click('[data-k=week]'); await layout(p, 'іконки'); await shot(p, '16-ikonky', true);
   const icons = await p.locator('.day .ico').evaluateAll(a => a.map(x => x.innerHTML));
@@ -291,7 +295,8 @@ await Promise.all(parts.map(f => f())); // незалежні частини й�
   const before = await saved(p);
   down = true;
   await p.reload(); await p.waitForSelector('#tabs button'); assert.ok(await h1(p));
-  assert.ok(await p.evaluate(async () => (await fetch('schemes/goblet-squat-front.webp')).ok));
+  assert.ok(await p.evaluate(async () => (await Promise.all(['webp', 'mp4'].map(t => fetch('schemes/goblet-squat-front.' + t)))).every(r => r.ok)));
+  await p.click('[data-act=scheme]'); await p.waitForFunction(() => [...document.querySelectorAll('#sheet video')].every(v => v.currentTime > .5));
   pass('А16: додаток відкривається без мережі');
   down = false;
   await p.evaluate(async () => { for (const k of await caches.keys()) await caches.delete(k); });

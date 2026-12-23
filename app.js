@@ -3,7 +3,8 @@ import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 import { DAY_ICON, SCHEMES, VIEWS } from './art.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.4.0';
+const videoUrls = [];
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -243,7 +244,7 @@ function viewSettings() {
     ${store.get(KEY_PREV) ? '<button class="wide" data-act="unrestore">Скасувати останнє відновлення</button>' : ''}
     <button class="wide" data-act="csv">Експорт для Excel (CSV)</button></div>
     <p class="small dim">Версія ${VERSION}</p>
-    <p class="small dim">Фігура на схемах: змінена модель Z-Anatomy та BodyParts3D, ліцензія <a href="https://creativecommons.org/licenses/by-sa/4.0/" style="display:inline-block;padding:13px 0" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
+    <p class="small dim">Фігура в анімаціях: змінена модель Z-Anatomy та BodyParts3D, ліцензія <a href="https://creativecommons.org/licenses/by-sa/4.0/" style="display:inline-block;padding:13px 0" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
 }
 
 /* ---------- Графіки ---------- */
@@ -527,10 +528,22 @@ const ACT = {
   scheme(b) {
     const id = b.dataset.ex, ex = exById(current().pd, id);
     openSheet(`<div class="top2"><h3>${esc(ex.name)}</h3><button class="icon" data-act="close" aria-label="Закрити">${ICON.close}</button></div>
-      ${VIEWS.map(([v, name]) => `<figure><img src="schemes/${id}-${v}.webp" width="1280" height="1150" alt="${esc(ex.name)}, ${name.toLowerCase()}: початок і кінець руху"></figure>`).join('')}
+      ${VIEWS.map(([v, name]) => `<figure class="paused"><video data-act="play" data-src="schemes/${id}-${v}.mp4" poster="schemes/${id}-${v}.webp" width="640" height="1150" autoplay muted loop playsinline disablepictureinpicture aria-label="${esc(ex.name)}, ${name.toLowerCase()}: анімація руху"></video></figure>`).join('')}
       <button class="main wide" data-act="close">Закрити</button>`);
     $('sheet').firstChild.scrollTop = 0;
+    videoUrls.splice(0).forEach(u => URL.revokeObjectURL(u));
+    // Відео беремо цілим файлом: так воно працює на iPhone і без інтернету.
+    for (const v of $('sheet').querySelectorAll('video')) {
+      v.muted = true;
+      v.onplay = v.onpause = () => v.parentNode.classList.toggle('paused', v.paused);
+      fetch(v.dataset.src).then(r => r.ok ? r.blob() : Promise.reject(r.status)).then(d => {
+        if (!v.isConnected) return;
+        const url = URL.createObjectURL(new Blob([d], { type: 'video/mp4' }));
+        videoUrls.push(url); v.src = url; v.play().catch(() => {}); // якщо телефон не дав запустити, спрацює дотик
+      }).catch(() => {});
+    }
   },
+  play(v) { if (v.paused) v.play().catch(() => {}); else v.pause(); },
   sound(b) { beep(SIGNAL[b.dataset.k]); },
   restore() { $('file').value = ''; $('file').click(); },
   unrestore() {
