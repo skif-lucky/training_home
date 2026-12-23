@@ -1,6 +1,6 @@
 // Робота без інтернету. Під час кожного оновлення додатка змінюйте VERSION.
 // Тут лежать лише файли додатка: історія тренувань зберігається окремо й не зачіпається.
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const PREFIX = 'trenuvannya-vdoma-';
 const CACHE = PREFIX + VERSION;
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'program.js', 'art.js', 'manifest.webmanifest',

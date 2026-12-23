@@ -3,7 +3,7 @@ import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 import { DAY_ICON, SCHEMES, VIEWS } from './art.js';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
 const KEY_COPY = 'trenuvannya-vdoma:last-backup';
@@ -242,7 +242,8 @@ function viewSettings() {
     <button class="wide" data-act="restore">Відновити з копії</button><input type="file" id="file" accept=".json,application/json" hidden>
     ${store.get(KEY_PREV) ? '<button class="wide" data-act="unrestore">Скасувати останнє відновлення</button>' : ''}
     <button class="wide" data-act="csv">Експорт для Excel (CSV)</button></div>
-    <p class="small dim">Версія ${VERSION}</p>`;
+    <p class="small dim">Версія ${VERSION}</p>
+    <p class="small dim">Фігура на схемах: змінена модель Z-Anatomy та BodyParts3D, ліцензія <a href="https://creativecommons.org/licenses/by-sa/4.0/" style="display:inline-block;padding:13px 0" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
 }
 
 /* ---------- Графіки ---------- */
@@ -526,7 +527,7 @@ const ACT = {
   scheme(b) {
     const id = b.dataset.ex, ex = exById(current().pd, id);
     openSheet(`<div class="top2"><h3>${esc(ex.name)}</h3><button class="icon" data-act="close" aria-label="Закрити">${ICON.close}</button></div>
-      ${VIEWS.map(([v, name]) => `<figure><figcaption>${name}</figcaption><img src="schemes/${id}-${v}.webp" width="850" height="575" alt="${esc(ex.name)}, ${name.toLowerCase()}: початок і кінець руху"></figure>`).join('')}
+      ${VIEWS.map(([v, name]) => `<figure><img src="schemes/${id}-${v}.webp" width="1280" height="1150" alt="${esc(ex.name)}, ${name.toLowerCase()}: початок і кінець руху"></figure>`).join('')}
       <button class="main wide" data-act="close">Закрити</button>`);
     $('sheet').firstChild.scrollTop = 0;
   },
