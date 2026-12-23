@@ -26,6 +26,23 @@ for s,sg in(('.r',-1),('.l',1)):
     for b in('thigh','shin','foot','toe'):
         j=names.index(b+s);W[:,j]*=np.clip((V[:,0]*sg+.012)/.024,0,1)
 W/=W.sum(1)[:,None]
+# buttocks and lower back belong to the pelvis: a bent hip must not pull them out
+back=np.clip((V[:,1]+.01)/.05,0,1);top=.915+.0*back;bot=.80-.05*back
+u=np.clip((top-V[:,2])/(top-bot),0,1);cap=u*u*(3-2*u)
+for k in range(60):cap=L@cap
+hj=[names.index('thigh.r'),names.index('thigh.l')];pj=names.index('pelvis');near=V[:,2]>.70
+hs=W[:,hj].sum(1);f=np.where(near&(np.abs(V[:,0])<.215),np.minimum(1,cap/np.maximum(hs,1e-6)),1);lost=hs*(1-f);W[:,hj]*=f[:,None];W[:,pj]+=lost
+# the side of the body must not follow the raised arm: below the armpit the arms are separate pieces of the mesh
+from scipy.sparse.csgraph import connected_components
+cut=(V[:,2]<1.20)&(V[:,2]>.95);ii=np.flatnonzero(cut);cc,lab=connected_components(A[ii][:,ii],directed=False)
+x0=np.array([np.abs(V[ii[lab==q],0]).min() for q in range(cc)]);torso=np.zeros(n,bool);torso[ii]=x0[lab]<.05
+P('pieces',cc,np.bincount(lab).tolist()[:6],torso.sum())
+ss=lambda x,a,b:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+inner=torso|((V[:,2]>=1.20)&(np.abs(V[:,0])<.163+.35*np.clip(V[:,2]-1.285,0,.1)))
+keep=np.where(inner,ss(V[:,2],1.24,1.40),1.)
+for k in range(260):keep=L@keep
+aj=[j for j,b in enumerate(names) if b[:-2] in('arm','fore','hand')];cj=names.index('chest')
+lost=(W[:,aj]*(1-keep)[:,None]).sum(1);W[:,aj]*=keep[:,None];W[:,cj]+=lost
 # forearm twist
 for s in('.r','.l'):
     h,t=np.array(rig['fore'+s][0]),np.array(rig['fore'+s][1]);u=np.clip(((V-h)@(t-h))/((t-h)@(t-h)),0,1);u=np.clip((u-.1)/.85,0,1)
