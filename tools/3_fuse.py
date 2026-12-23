@@ -22,10 +22,9 @@ full=np.zeros(len(v))                       # 1 = keep real skin
 full=np.maximum(full,ss(v[:,2],1.475,1.53)*(np.abs(v[:,0])<.12)) # head
 hand=(np.abs(v[:,0])>.2)&(v[:,2]<.9); full=np.where(hand,np.maximum(full,1-ss(v[:,2],.815,.865)),full)
 full=np.where(v[:,2]<.2,np.maximum(full,1-ss(v[:,2],.05,.13)),full)
-arm=np.abs(v[:,0])>.165+.0*v[:,2]
-base=np.where(v[:,2]>1.42,.010,np.where((np.abs(v[:,0])>.175)&(v[:,2]<1.36)&(v[:,2]>.8),.013,np.where(v[:,2]<.45,.013,.021)))
-base=np.where((v[:,2]>.93)&(v[:,2]<1.12)&(v[:,1]>.02),.016,base)
-shrink=base*(1-full)
+base=np.where(v[:,2]>1.42,.008,np.where((np.abs(v[:,0])>.175)&(v[:,2]<1.36)&(v[:,2]>.8),.009,np.where(v[:,2]<.45,.009,.012)))
+base=np.where((v[:,2]>.93)&(v[:,2]<1.12)&(v[:,1]>.02),.009,base)      # skin sinks a little between the muscles
+shrink=base*1.4*(1-full)
 sv=v-n*shrink[:,None]
 V=[sv];F=[faces(sk)];off=len(sv)
 drop=('Fascia','Bursa','Text','Articular capsule','Phonation','Diaphragm')
@@ -53,7 +52,7 @@ for o in O:
             tm=bpy.data.meshes.new('t');tm.from_pydata(a.tolist(),[],f.tolist());nn=arr(tm,'n')
             q=a[f];th=2*abs(vol)/np.linalg.norm(np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]),axis=1).sum()*2
             big=re.search('eltoid|iceps|rachialis|ectoralis|lute|astus|ectus fem|emi(t|m)|dductor (m|l)|astrocn|oleus|rachiorad|arpi|igitorum|atissimus|rapezius|Teres|nfrasp',nm:=o.name)
-            a=a+nn*np.clip(th*.45,.0005,.0045 if big else .0015)
+            a=a+nn*np.clip(th*.45,.0005,.0035 if big else .001)
             bpy.data.meshes.remove(tm)
         V.append(a);F.append(f+off);off+=len(a);mus.append(o.name)
 P(len(mus),off,[m for m in mus if m[0]=='B' and not m.endswith('.l')][:40])

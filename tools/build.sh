@@ -9,14 +9,11 @@ PY="env/v/bin/python"
 [ -d dl ] || git clone -q --depth 1 https://github.com/Z-Anatomy/Models-of-human-anatomy dl
 [ -f x/z/Z-Anatomy/Startup.blend ] || { mkdir -p x/z; $PY -I -m zipfile -e dl/Z-Anatomy.zip x/z; }
 [ -f w/prep.npz ] || for s in 1_extract 2_skin 3_fuse 4_rig 5_prepare; do $PY -I "$T/$s.py"; done
+n=25   # кадрів від початку до кінця руху
+even=$(seq -s, 0 2 $((n-1))); odd=$(seq -s, 1 2 $((n-1)))
 for id in "$@"; do
-  $PY "$T/pose.py" "$id"
-  $PY -I "$T/render.py" "$PWD/w/a" 640 32 side,angle,front 0 & $PY -I "$T/render.py" "$PWD/w/b" 640 32 side,angle,front 1; wait
-  $PY - "$id" "$T/../schemes" <<'P'
-import sys
-from PIL import Image
-for v in ('side','angle','front'):
-    a,b=(Image.open(f'w/{q}-{v}.png') for q in 'ab');o=Image.new('RGB',(a.width*2,a.height));o.paste(a,(0,0));o.paste(b,(a.width,0))
-    o.save(f'{sys.argv[2]}/{sys.argv[1]}-{v}.webp',quality=86,method=6)
-P
+  rm -f w/posed?.npz
+  for k in 0 1 2 3; do OMP_NUM_THREADS=1 $PY "$T/pose.py" "$id" $n $k/4 & done; wait
+  $PY -I "$T/render.py" "$PWD/w/a" 640 24 side,angle,front $even & $PY -I "$T/render.py" "$PWD/w/b" 640 24 side,angle,front $odd; wait
+  for v in side angle front; do $PY "$T/animate.py" w/a-$v.png w/b-$v.png "w/$id-$v.webp"; done   # готові анімації лишаються в робочій папці
 done
