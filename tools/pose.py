@@ -104,7 +104,7 @@ def deform(M,s,it=90):
             f=up*.66*np.clip((1.36-V[:,2])/.07,0,1)*np.clip((V[:,0]*sg-.07)/.05,0,1);on=np.flatnonzero(f>.001);Z=np.zeros((len(on),3))
             for j,b in enumerate(nm):
                 g=W[on,j];o=b.replace('twist','fore')
-                if g.max()>1e-4: Z+=g[:,None]*((V[on]-rig[o][0])@s.R[b].T+s.p[b])
+                if len(on) and g.max()>1e-4: Z+=g[:,None]*((V[on]-rig[o][0])@s.R[b].T+s.p[b])
             X[on]+=(Z-X[on])*f[on][:,None]
     # delta mush; fingers and head stay as they are
     free=1-np.clip(W[:,[i for i,b in enumerate(nm) if re.match('thumb|index|middle|ring|little|hand|head|toe',b)]].sum(1)*1.3,0,1)
@@ -162,8 +162,8 @@ POSES.update({
                        L=dict(ankle=[.09,.785,.128],fdir=[.02,-.25,-1],fup=[0,-1,.25],toes=62,knee=[0,-.55,-1])))],
  'floor-press':[dict(supine,**dict(fist,hold=1,ua=[.72,-.68,-.13],fa=[-.03,.02,1],palm=[0,-1,0])),dict(supine,**dict(fist,hold=1,ua=[.22,-.10,1],fa=[-.06,.04,1],palm=[0,-1,0]))],
  'triceps-extension':[dict(supine,**dict(fist,hold=1,ua=[.10,.08,1],fa=[.02,.22,1],palm=[-1,0,0])),dict(supine,**dict(fist,hold=1,ua=[.10,.14,1],fa=[.04,1,-.12],palm=[-1,0,0]))],
- 'floor-bridge':[dict(supine,**dict(flat,anchor='mid',at=[0,.27,.10],ankle=[.13,-.60,.066],curl=[14,20,12],wrist=[.205,-.19,.275],elbow=[.6,.3,-1],hdir=[-.05,-1,.08],palm=[-1,0,0],bells=[([0,-.275,.285],[1,0,0])])),
-                 dict(supine,**dict(flat,anchor='mid',at=[0,.27,.10],ankle=[.13,-.60,.066],curl=[14,20,12],hip=[0,-.215,.288],pelvis=-113,spine=[1,2,3],neck=[10,10],wrist=[.205,-.065,.440],elbow=[.6,.3,-1],hdir=[-.05,-1,.20],palm=[-1,0,0],bells=[([0,-.150,.465],[1,0,0])]))],
+ 'floor-bridge':[dict(supine,**dict(flat,anchor='mid',at=[0,.27,.10],ankle=[.13,-.60,.066],curl=[14,20,12],wrist=[.205,-.08,.274],elbow=[.6,.3,-1],hdir=[-.05,-1,.08],palm=[-1,0,0],bells=[([0,-.165,.284],[1,0,0])])),
+                 dict(supine,**dict(flat,anchor='mid',at=[0,.27,.10],ankle=[.13,-.60,.066],curl=[14,20,12],hip=[0,-.215,.288],pelvis=-113,spine=[1,2,3],neck=[10,10],wrist=[.205,-.055,.398],elbow=[.6,.3,-1],hdir=[-.05,-1,.20],palm=[-1,0,0],bells=[([0,-.140,.423],[1,0,0])]))],
  'push-up':[dict(prone(18.8),**dict(flat,spine=[0,0,0],neck=[2,2],clav=[4,0],wrist=[.21,-.44,.040],elbow=[.6,.8,.2],hdir=[.05,-1,-.05],palm=[0,0,-1])),
             dict(prone(1.5),**dict(flat,spine=[0,0,0],neck=[-2,-2],clav=[-6,0],wrist=[.21,-.44,.040],elbow=[.6,.8,.6],hdir=[.05,-1,-.05],palm=[0,0,-1]))],
  'plank':[dict(prone(8.7),**dict(fist,anchor='mid',at=[0,-.50,.325],hip=[0,0,.175],pelvis=74,spine=[0,0,0],neck=[2,2],ankle=[.07,.78,.115],ua=[.03,.02,-1],fa=[-.22,-1,0],palm=[-1,0,0])),
