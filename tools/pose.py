@@ -97,8 +97,17 @@ def skin(s,V,W,names):
     w,v=a[:,:1],a[:,1:];r=V+2*np.cross(v,np.cross(v,V)+w*V);t=2*(w*b[:,1:]-b[:,:1]*v+np.cross(v,b[:,1:]));return r+t,a
 def deform(M,s,it=90):
     V,W=M['V'],M['W'].astype(float);X,a=skin(s,V,W,list(M['names']));L=M['L']
+    nm=list(M['names']);raised={}
+    for e,sg in(('.r',-1),('.l',1)):      # raised arm: the armpit folds in towards the joint instead of swinging outwards
+        k=rig['arm'+e];up=np.clip((nz(s.R['arm'+e]@(np.array(k[1])-k[0]))@s.R['chest'][:,2]-.05)/.7,0,1);raised[e]=up=up*up*(3-2*up)
+        if up>0:
+            f=up*.66*np.clip((1.36-V[:,2])/.07,0,1)*np.clip((V[:,0]*sg-.07)/.05,0,1);on=np.flatnonzero(f>.001);Z=np.zeros((len(on),3))
+            for j,b in enumerate(nm):
+                g=W[on,j];o=b.replace('twist','fore')
+                if g.max()>1e-4: Z+=g[:,None]*((V[on]-rig[o][0])@s.R[b].T+s.p[b])
+            X[on]+=(Z-X[on])*f[on][:,None]
     # delta mush; fingers and head stay as they are
-    nm=list(M['names']);free=1-np.clip(W[:,[i for i,b in enumerate(nm) if re.match('thumb|index|middle|ring|little|hand|head|toe',b)]].sum(1)*1.3,0,1)
+    free=1-np.clip(W[:,[i for i,b in enumerate(nm) if re.match('thumb|index|middle|ring|little|hand|head|toe',b)]].sum(1)*1.3,0,1)
     S0,S1=V.copy(),X.copy()
     for k in range(it):S0=L@S0;S1=L@S1
     d=V-S0;N0,N1=nrm(S0,M['F']),nrm(S1,M['F'])
@@ -107,11 +116,11 @@ def deform(M,s,it=90):
     n=ro(N0);c=np.cross(n,N1);co=(n*N1).sum(1)[:,None];dd=ro(d);dd=dd*co+np.cross(c,dd)+c*(c*dd).sum(1)[:,None]/np.maximum(1+co,.05)
     Y=S1+dd;Y=X+(Y-X)*free[:,None]
     for e,sg in(('.r',-1),('.l',1)):      # raised arm: no folds in the stretched armpit
-        k=rig['arm'+e];up=np.clip((nz(s.R['arm'+e]@(np.array(k[1])-k[0]))@s.R['chest'][:,2]+.1)/.8,0,1)
+        up=raised[e]
         if up>0:
             x=V[:,0]*sg;m=np.exp(-((x-.172)/.05)**2-(V[:,1]-.02)**2/.10**2-((V[:,2]-1.25)/.11)**2);m=np.clip(m*2.2*np.clip((.225-x)/.03,0,1),0,1)
             on=np.flatnonzero((m>.01)&(x>0));Lo=L[on];m=(m[on]*up)[:,None]
-            for q in range(500):Y[on]+=(Lo@Y-Y[on])*m
+            for q in range(150):Y[on]+=(Lo@Y-Y[on])*m
     c=np.clip(M['cloth']*1.0,0,1)[:,None];R=Y.copy()      # cloth is stretched over the body: no dents
     on=np.flatnonzero(c[:,0]>.001);Lc=L[on]
     for k in range(160):R[on]=Lc@R
