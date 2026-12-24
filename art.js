@@ -16,6 +16,16 @@ export const DAY_ICON = {
   rest: svg('<path d="M26 19.5A11.5 11.5 0 1 1 13 5a9.2 9.2 0 0 0 13 14.5z"/>'),
 };
 
+/* ---------- Позначки стану дня ---------- */
+const mark = inner => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+export const STATUS_ICON = {
+  done: mark('<path d="M4 13l5.5 5.5L20 6.5"/>'),
+  missed: mark('<path d="M5.5 5.5l13 13M18.5 5.5l-13 13"/>'),
+  partial: mark('<circle cx="12" cy="12" r="8.8" stroke-width="2.8"/><path d="M12 3.2a8.8 8.8 0 0 0 0 17.6z" fill="currentColor" stroke="none"/>'), // коло, зафарбоване наполовину
+  rest: mark('<path d="M8.5 6v12M15.5 6v12"/>'), // пауза
+  today: mark('<path d="M9 5.5l7 6.5-7 6.5"/>'),
+};
+
 /* ---------- Схеми: відео з папки schemes, їх створює tools/build.sh ---------- */
 // Вправа та розміри її трьох відео [ширина, висота] у порядку VIEWS.
 export const SCHEMES = new Map([

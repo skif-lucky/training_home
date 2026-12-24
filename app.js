@@ -1,9 +1,9 @@
 // Екран, збереження, таймер. Правила програми — у logic.js, вправи — у program.js.
 import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
-import { DAY_ICON, SCHEMES, VIEWS } from './art.js';
+import { DAY_ICON, STATUS_ICON, SCHEMES, VIEWS } from './art.js';
 
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const videoUrls = [];
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
@@ -176,6 +176,7 @@ function speedField(d, pd, e) {
 }
 
 const STATUS = { done: 'Виконано', partial: 'Частково', missed: 'Пропущено', rest: 'Відпочинок', plan: '', today: 'Сьогодні' };
+const status = k => STATUS[k] ? STATUS_ICON[k] + STATUS[k] : '';
 function viewWeek() {
   const all = L.timeline(state, today, 35).rows;
   if (!all.length || state.start > today) return head('', 'Тиждень') + `<p>Програма почнеться ${L.ua(state.start)}.</p>`;
@@ -184,7 +185,7 @@ function viewWeek() {
     const past = r.d <= today, p = L.progressOf(state.log[r.d], r.pd);
     return `<button class="day ${r.d === today ? 'now' : ''}" data-act="open" data-d="${r.d}"><span>${shortDate(r.d).replace(' ', '<br>')}</span>
       <span class="ico">${DAY_ICON[L.dayAt(r.pd).id]}</span><span><b>${L.dayAt(r.pd).name}</b><span class="small dim">${r.status === 'missed' ? 'Перенесено на наступний день' : r.status === 'partial' || r.status === 'done' ? `${p.done} з ${p.total}` : L.dayAt(r.pd).load}</span></span>
-      <span class="st ${r.status}">${r.status === 'rest' && !past ? '' : STATUS[r.status]}</span></button>`;
+      <span class="st ${r.status}">${r.status === 'rest' && !past ? '' : status(r.status)}</span></button>`;
   };
   let html = '', run = [];
   const flush = () => {
@@ -229,7 +230,7 @@ function viewProgress() {
     <details><summary>Усі записи: ${a.length}</summary><ul class="list">${a.slice().reverse().map(([d, v]) => `<li><span>${L.ua(d)}</span><span>${L.num(v)} км/год</span></li>`).join('')}</ul></details></div>`).join('');
   out += `<h2>Історія</h2>${logs.slice().reverse().map(d => {
     const e = state.log[d], p = L.progressOf(e, e.pd), st = p.done >= p.total ? 'done' : 'partial';
-    return `<button class="day" data-act="open" data-d="${d}"><span>${shortDate(d).replace(' ', '<br>')}</span><span class="ico">${DAY_ICON[L.dayAt(e.pd).id]}</span><span><b>${L.dayAt(e.pd).name}</b><span class="small dim">${e.note.trim() ? esc(e.note.trim().slice(0, 80)) : `${p.done} з ${p.total}`}</span></span><span class="st ${st}">${STATUS[st]}</span></button>`;
+    return `<button class="day" data-act="open" data-d="${d}"><span>${shortDate(d).replace(' ', '<br>')}</span><span class="ico">${DAY_ICON[L.dayAt(e.pd).id]}</span><span><b>${L.dayAt(e.pd).name}</b><span class="small dim">${e.note.trim() ? esc(e.note.trim().slice(0, 80)) : `${p.done} з ${p.total}`}</span></span><span class="st ${st}">${status(st)}</span></button>`;
   }).join('')}`;
   return out;
 }
