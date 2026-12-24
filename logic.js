@@ -40,6 +40,13 @@ export const mainSeconds = (pd, e) => {
   return s.n ? v * (s.fast + s.slow) : v * 60;
 };
 
+// Швидкість на доріжці, км/год: записується за бажанням, для кожного виду кардіо окремо.
+export const SPEED = [1, 30];
+export const isSpeed = v => typeof v === 'number' && v >= SPEED[0] && v <= SPEED[1];
+export const speedPoints = (st, dayId) => Object.keys(st.log).sort()
+  .filter(d => { const e = st.log[d]; return dayAt(e.pd).id === dayId && e.stages.main && isSpeed(e.speed); }).map(d => [d, st.log[d].speed]);
+export const lastSpeed = (st, dayId, before) => speedPoints(st, dayId).filter(([d]) => d < before).at(-1) || null;
+
 /* ---------- Стан ---------- */
 export const emptyState = () => ({ v: 1, start: START, settings: { step: 1, max: 12, goal: null }, log: {}, anchors: {}, body: {} });
 
@@ -148,6 +155,7 @@ export function validate(x) {
     if (!isDate(d) || !isObj(e) || !Number.isInteger(e.pd) || e.pd < 1 || !isObj(e.sets) || !isObj(e.stages) ||
       typeof e.note !== 'string' || typeof e.finished !== 'boolean') bad('тренування ' + d);
     if (e.main !== undefined && !inRange(e.main, 1, 100)) bad('кардіо ' + d);
+    if (e.speed !== undefined && !isSpeed(e.speed)) bad('швидкість ' + d);
     for (const [k, v] of Object.entries(e.stages)) if (!STAGES.includes(k) || typeof v !== 'boolean') bad('кардіо ' + d);
     for (const [id, a] of Object.entries(e.sets)) {
       if (!EX.has(id) || !Array.isArray(a) || a.length > 10) bad('вправа ' + d);
@@ -176,21 +184,21 @@ export function makeCsv(st) {
     if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // щоб Excel не прийняв нотатку за формулу
     return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
   };
-  const out = [['Дата', 'Тип', 'Тиждень програми', 'Тренування', 'Вправа або етап', 'Підхід', 'Вага, кг', 'Повторення', 'Час, с', 'Нотатка']];
+  const out = [['Дата', 'Тип', 'Тиждень програми', 'Тренування', 'Вправа або етап', 'Підхід', 'Вага, кг', 'Повторення', 'Час, с', 'Нотатка', 'Швидкість, км/год']];
   const dates = [...new Set([...Object.keys(st.log), ...Object.keys(st.body)])].sort();
   for (const d of dates) {
     const e = st.log[d];
     if (e) {
       const day = dayAt(e.pd), head = t => [ua(d), t, weekOf(e.pd), day.name];
       if (day.stages) for (const k of STAGES) if (e.stages[k]) {
-        out.push([...head('Кардіо'), STAGE_NAME[k], '', '', '', k === 'main' ? mainSeconds(e.pd, e) : 300, '']);
+        out.push([...head('Кардіо'), STAGE_NAME[k], '', '', '', k === 'main' ? mainSeconds(e.pd, e) : 300, '', k === 'main' && e.speed ? num(e.speed) : '']);
       }
       for (const ex of day.exercises || []) (e.sets[ex.id] || []).forEach((s, i) => {
-        if (s?.ok) out.push([...head('Підхід'), ex.name, i + 1, s.w == null ? '' : num(s.w), ex.time ? '' : s.r, ex.time ? s.r : '', '']);
+        if (s?.ok) out.push([...head('Підхід'), ex.name, i + 1, s.w == null ? '' : num(s.w), ex.time ? '' : s.r, ex.time ? s.r : '', '', '']);
       });
-      if (e.note.trim()) out.push([...head('Нотатка'), '', '', '', '', '', e.note.trim()]);
+      if (e.note.trim()) out.push([...head('Нотатка'), '', '', '', '', '', e.note.trim(), '']);
     }
-    if (st.body[d] != null) out.push([ua(d), 'Вага тіла', '', '', '', '', num(st.body[d]), '', '', '']);
+    if (st.body[d] != null) out.push([ua(d), 'Вага тіла', '', '', '', '', num(st.body[d]), '', '', '', '']);
   }
   return '\uFEFF' + out.map(r => r.map(cell).join(';')).join('\r\n') + '\r\n';
 }

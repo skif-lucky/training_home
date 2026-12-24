@@ -3,7 +3,7 @@ import { MIN_WEIGHT } from './program.js';
 import * as L from './logic.js';
 import { DAY_ICON, SCHEMES, VIEWS } from './art.js';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const videoUrls = [];
 const KEY = 'trenuvannya-vdoma:data';
 const KEY_TIMER = 'trenuvannya-vdoma:timer';
@@ -161,7 +161,18 @@ function cardioCard(d, pd, e, isToday, future) {
       <div class="step" style="margin-bottom:0"><button data-act="main" data-n="-1" data-f="main-" aria-label="Менше" ${running || e?.stages.main || v <= lo ? 'disabled' : ''}>−</button>
       <div style="display:grid;place-items:center;font-size:28px;font-weight:700">${v}</div>
       <button data-act="main" data-n="1" data-f="main+" aria-label="Більше" ${running || e?.stages.main || v >= hi ? 'disabled' : ''}>+</button></div>` : ''}
+    ${future ? '' : speedField(d, pd, e)}
     ${isToday && left.length && !running ? `<button class="main wide" data-act="cardio">${left.length < 3 ? 'Продовжити' : 'Почати'}</button>` : ''}</section>`;
+}
+
+const SPEED_NAME = { easy: 'Швидкість основної частини, км/год', intervals: 'Швидкість швидких інтервалів, км/год' };
+function speedField(d, pd, e) {
+  const id = L.dayAt(pd).id, last = L.lastSpeed(state, id, d);
+  return `<label for="speed" style="margin-top:16px"><span>${SPEED_NAME[id]} (за бажанням)</span></label>
+    <div class="step" style="margin-bottom:0"><button data-act="speed" data-n="-1" data-f="speed-" aria-label="Повільніше">−</button>
+    <input id="speed" data-in="speed" data-f="speed" inputmode="decimal" autocomplete="off" maxlength="5" placeholder="${last ? L.num(last[1]) : ''}" value="${e?.speed ? L.num(e.speed) : ''}">
+    <button data-act="speed" data-n="1" data-f="speed+" aria-label="Швидше">+</button></div>
+    ${last ? `<p class="small dim" style="margin-top:8px">Минулого разу, ${L.ua(last[0]).slice(0, 5)}: ${L.num(last[1])} км/год</p>` : ''}`;
 }
 
 const STATUS = { done: 'Виконано', partial: 'Частково', missed: 'Пропущено', rest: 'Відпочинок', plan: '', today: 'Сьогодні' };
@@ -213,6 +224,9 @@ function viewProgress() {
       ${pts.length ? '<svg class="chart" id="c-ex" role="img" aria-label="Графік по вправі"></svg>' : '<p>Для цієї вправи ще не вказано повторення.</p>'}
       <details><summary>Усі підходи</summary><ul class="list">${logs.filter(d => state.log[d].sets[ex.id]?.some(s => s?.ok)).reverse().map(d => `<li><span>${L.ua(d)}</span><span>${L.describeSets(ex, state.log[d].sets[ex.id].filter(s => s?.ok))}</span></li>`).join('')}</ul></details></div>`;
   }
+  const speeds = Object.keys(SPEED_NAME).map(id => [id, L.speedPoints(state, id)]).filter(([, a]) => a.length);
+  if (speeds.length) out += '<h2>Швидкість на доріжці</h2>' + speeds.map(([id, a]) => `<div class="card"><p class="dim">${SPEED_NAME[id]}</p><svg class="chart" id="c-${id}" role="img" aria-label="Графік швидкості"></svg>
+    <details><summary>Усі записи: ${a.length}</summary><ul class="list">${a.slice().reverse().map(([d, v]) => `<li><span>${L.ua(d)}</span><span>${L.num(v)} км/год</span></li>`).join('')}</ul></details></div>`).join('');
   out += `<h2>Історія</h2>${logs.slice().reverse().map(d => {
     const e = state.log[d], p = L.progressOf(e, e.pd), st = p.done >= p.total ? 'done' : 'partial';
     return `<button class="day" data-act="open" data-d="${d}"><span>${shortDate(d).replace(' ', '<br>')}</span><span class="ico">${DAY_ICON[L.dayAt(e.pd).id]}</span><span><b>${L.dayAt(e.pd).name}</b><span class="small dim">${e.note.trim() ? esc(e.note.trim().slice(0, 80)) : `${p.done} з ${p.total}`}</span></span><span class="st ${st}">${STATUS[st]}</span></button>`;
@@ -251,6 +265,7 @@ function viewSettings() {
 function drawCharts() {
   if (ui.tab !== 'progress') return;
   if ($('c-body')) chart($('c-body'), Object.entries(state.body).sort(), 'кг', state.settings.goal);
+  for (const id of Object.keys(SPEED_NAME)) if ($('c-' + id)) chart($('c-' + id), L.speedPoints(state, id), 'км/год', null);
   if ($('c-ex')) {
     const ex = usedExercises(Object.keys(state.log)).find(x => x.id === ui.ex);
     chart($('c-ex'), exercisePoints(ex), ex.weight ? 'кг' : ex.time ? 'с' : 'повт.', null);
@@ -448,12 +463,12 @@ const ACT = {
     closeSheet();
     if (to === pd) return;
     const go = () => {
-      if (e) { e.sets = {}; e.stages = {}; e.finished = false; delete e.main; e.pd = to; }
+      if (e) { e.sets = {}; e.stages = {}; e.finished = false; delete e.main; delete e.speed; e.pd = to; }
       state.anchors[d] = to;
       if (timer && d === today) stopTimer();
       save(); render(); scrollTo(0, 0);
     };
-    if (L.hasMarks(e)) ask('Стерти відмітки цього дня?', `${L.ua(d)} уже є відмітки в тренуванні «${L.dayAt(pd).name}»: ${L.progressOf(e, pd).done}. Щоб перейти на «${L.dayAt(to).name}», їх буде стерто. Нотатка й інші дні залишаться.`, 'Стерти й перейти', go);
+    if (L.hasMarks(e)) ask('Стерти відмітки цього дня?', `${L.ua(d)} уже є відмітки в тренуванні «${L.dayAt(pd).name}»: ${L.progressOf(e, pd).done}${e.speed ? ' і швидкість' : ''}. Щоб перейти на «${L.dayAt(to).name}», їх буде стерто. Нотатка й інші дні залишаться.`, 'Стерти й перейти', go);
     else go();
   },
   mark(b) {
@@ -473,6 +488,11 @@ const ACT = {
   main(b) {
     const { d, pd } = current(), e = entry(d, pd), [lo, hi] = L.mainRange(pd);
     e.main = Math.min(hi, Math.max(lo, L.mainValue(pd, e) + Number(b.dataset.n)));
+    save(); render();
+  },
+  speed(b) { // перше натискання підставляє минулу швидкість
+    const { d, pd } = current(), old = state.log[d]?.speed, [lo, hi] = L.SPEED;
+    entry(d, pd).speed = old ? Math.min(hi, Math.max(lo, Math.round((old + Number(b.dataset.n) * 0.1) * 100) / 100)) : L.lastSpeed(state, L.dayAt(pd).id, d)?.[1] ?? 6;
     save(); render();
   },
   cardio() { const { d, pd } = current(); startTimer({ kind: 'cardio', phases: L.cardioPhases(pd, state.log[d]), end: 'Кардіо закінчено' }); render(); },
@@ -580,6 +600,11 @@ document.addEventListener('click', ev => {
 });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
 document.addEventListener('input', ev => {
+  if (ev.target.dataset.in === 'speed') { // зберігаємо під час набору, щоб нічого не загубилося
+    const { d, pd } = current(), v = parseNum(ev.target.value);
+    if (!ev.target.value.trim()) { if (state.log[d]?.speed) { delete state.log[d].speed; save(); } } else if (L.isSpeed(v)) { entry(d, pd).speed = v; save(); }
+    return;
+  }
   if (ev.target.dataset.in !== 'note') return;
   const { d, pd } = current();
   entry(d, pd).note = ev.target.value;
@@ -589,6 +614,12 @@ document.addEventListener('change', ev => {
   const el = ev.target, s = state.settings;
   if (el.id === 'file') { readFile(el.files[0]); return; }
   switch (el.dataset.in) {
+    case 'speed': { // без перемальовування: інакше загубився б дотик до сусідньої кнопки
+      const v = parseNum(el.value), old = state.log[current().d]?.speed;
+      if (el.value.trim() && !L.isSpeed(v)) toast(`Вкажіть швидкість від ${L.SPEED[0]} до ${L.SPEED[1]} км/год, наприклад 6,5`);
+      el.value = old ? L.num(old) : '';
+      return;
+    }
     case 'ex': ui.ex = el.value; break;
     case 'step': s.step = Number(el.value); break;
     case 'max': {

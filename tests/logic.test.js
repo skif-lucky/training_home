@@ -133,6 +133,20 @@ test('А15: CSV — рядок на кожен запис, кома, лапки,
   assert.ok(csv.includes('22.12.2026;Підхід;1;Силове A;Присідання з гантеллю біля грудей (goblet squat);1;7,5;12;;'));
   assert.ok(csv.includes('"\'=1+1; тест"')); assert.ok(csv.includes(';80,5;'));
 });
+test('В25: швидкість — копія, стара копія, межі, CSV, минулий раз окремо для кожного виду', () => {
+  const s = st(); doDay(s, '2026-12-22', 2); doDay(s, '2026-12-25', 5); doDay(s, '2026-12-29', 9);
+  assert.deepEqual(L.readBackup(L.makeBackup(s, 0)), s); // записи без швидкості читаються, як раніше
+  s.log['2026-12-22'].speed = 6.5; s.log['2026-12-25'].speed = 9;
+  assert.deepEqual(L.readBackup(L.makeBackup(s, 0)), s);
+  assert.deepEqual(L.lastSpeed(s, 'easy', '2026-12-29'), ['2026-12-22', 6.5]);
+  assert.equal(L.lastSpeed(s, 'easy', '2026-12-22'), null);
+  assert.deepEqual(L.speedPoints(s, 'intervals'), [['2026-12-25', 9]]);
+  const rows = L.makeCsv(s).trim().split('\r\n');
+  assert.ok(rows.every(r => r.split(';').length === 11)); assert.ok(rows[0].endsWith(';Нотатка;Швидкість, км/год'));
+  assert.ok(rows.includes('22.12.2026;Кардіо;1;Легке кардіо;Основна частина;;;;900;;6,5'));
+  assert.ok(rows.includes('22.12.2026;Кардіо;1;Легке кардіо;Розминка;;;;300;;'));
+  for (const bad of ['6,5', 0, 99, null]) { s.log['2026-12-22'].speed = bad; assert.throws(() => L.readBackup(L.makeBackup(s, 0))); }
+});
 test('Кожна схема має три відео з першими кадрами, і всі вони доступні офлайн', async () => {
   const { SCHEMES, VIEWS } = await import('../art.js');
   const sw = readFileSync(new URL('../sw.js', import.meta.url), 'utf8');

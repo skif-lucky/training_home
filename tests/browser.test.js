@@ -287,6 +287,32 @@ parts.push(async () => { // Іконки та схема
   await p.context().close();
   pass('Н1, Н2: сім різних іконок, схема в трьох ракурсах');
 });
+parts.push(async () => { // Швидкість у кардіо
+  const old = { pd: 2, sets: {}, stages: { warm: true, main: true, cool: true }, note: 'Швидкість основної частини - 6.5', finished: true };
+  const p = await open('2026-12-29T20:00:00', base({ anchors: { '2026-12-22': 2, '2026-12-29': 9 }, log: { '2026-12-22': old } }));
+  const sp = async d => (await saved(p)).log[d]?.speed;
+  assert.equal(await h1(p), 'Легке кардіо'); await layout(p, 'швидкість');
+  assert.equal(await p.locator('text=Минулого разу').count(), 0);
+  // Старий запис: дописуємо швидкість у минулий день, решта не змінюється.
+  await p.click('[data-k=week]'); await p.click('[data-f="seg-"]'); await p.click('[data-d="2026-12-22"]');
+  await p.fill('#speed', '6,5'); assert.equal(await sp('2026-12-22'), 6.5);
+  await p.click('[data-f=finish]'); await p.click('[data-f=finish]'); // дотик одразу після набору спрацьовує
+  assert.deepEqual((await saved(p)).log['2026-12-22'], { ...old, speed: 6.5 });
+  await p.click('[data-k=today]'); assert.match(await p.textContent('section.card'), /Минулого разу, 22\.12: 6,5 км\/год/);
+  assert.equal(await sp('2026-12-29'), undefined);
+  await p.click('[data-f="speed+"]'); assert.equal(await sp('2026-12-29'), 6.5);
+  await p.click('[data-f="speed+"]'); assert.equal(await sp('2026-12-29'), 6.6); await p.click('[data-f="speed-"]');
+  await p.fill('#speed', '99'); await p.locator('#speed').blur(); assert.match(await p.textContent('#toast'), /від 1 до 30/); assert.equal(await p.inputValue('#speed'), '6,5');
+  await p.fill('#speed', ''); assert.equal(await sp('2026-12-29'), undefined);
+  await p.fill('#speed', '6.8'); await p.click('[data-f="s-main"]'); assert.equal((await saved(p)).log['2026-12-29'].stages.main, true);
+  await p.reload(); await p.waitForSelector('h1'); assert.equal(await p.inputValue('#speed'), '6,8');
+  await p.locator('#speed').scrollIntoViewIfNeeded(); await layout(p, 'швидкість'); await shot(p, '18-shvydkist', true);
+  await p.click('[data-k=progress]'); await layout(p, 'швидкість, графік');
+  assert.deepEqual(await p.locator('#c-easy circle[data-v]').evaluateAll(a => a.map(x => x.dataset.v)), ['6.5', '6.8']); assert.equal(await p.locator('#c-intervals').count(), 0);
+  await shot(p, '19-shvydkist-hrafik', true);
+  await p.context().close();
+  pass('В25: швидкість записується, підставляється з минулого разу, є графік');
+});
 parts.push(async () => { // Схеми всіх вправ: відкриваються, грають, розміри правильні
   const seen = new Set();
   for (const n of [1, 3, 5, 6]) { // номер дня програми; попередні дні вже закрито
